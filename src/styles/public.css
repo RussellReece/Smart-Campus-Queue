@@ -187,6 +187,11 @@
   animation: none;
 }
 
+.hero-pill > span.is-closed,
+.live-dot.is-closed {
+  background: var(--color-danger);
+}
+
 .hero-copy h1,
 .login-aside h1 {
   font-family: var(--font-display);
@@ -239,6 +244,8 @@
 .queue-card-top > div { display: flex; align-items: center; gap: var(--space-2); }
 .queue-card-title { margin: var(--space-4) 0 var(--space-1); font-family: var(--font-display); font-weight: 700; font-size: var(--text-card); }
 .queue-number { font-family: var(--font-display); font-size: var(--text-ticket); font-variant-numeric: tabular-nums; font-weight: 800; font-stretch: var(--stretch-display); color: var(--color-ink); line-height: 1; }
+.queue-number-unit { font-size: var(--text-page-title); font-weight: 700; color: var(--color-ink-muted); }
+.queue-card-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--text-meta); color: var(--color-ink-muted); }
 
 .queue-position {
   display: flex;
@@ -335,6 +342,99 @@
   margin: 0;
   color: var(--color-ink-muted);
   font-size: var(--text-body);
+}
+
+.services-bento {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: var(--space-4);
+  align-items: stretch;
+}
+
+.services-bento > * { min-width: 0; }
+
+.service-featured-block {
+  background: var(--color-card);
+  border: var(--border-w) solid var(--color-ink);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-hard);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.service-featured-head h3 {
+  font-family: var(--font-display);
+  font-size: var(--text-page-title);
+  margin: var(--space-2) 0 var(--space-1);
+}
+
+.service-featured-head p {
+  color: var(--color-ink-muted);
+  font-size: var(--text-body);
+  margin: 0;
+}
+
+.service-req-note {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--color-sunk);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-label);
+  color: var(--color-ink);
+}
+
+.service-featured-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-paper);
+  border: var(--border-w) solid var(--color-ink);
+  border-radius: var(--radius-sm);
+}
+
+.service-featured-stats span {
+  display: block;
+  font-size: var(--text-meta);
+  color: var(--color-ink-muted);
+  font-weight: 700;
+}
+
+.service-featured-stats strong {
+  font-family: var(--font-display);
+  font-size: var(--text-card);
+}
+
+.service-side-list {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.service-row-card {
+  background: var(--color-card);
+  border: var(--border-w) solid var(--color-ink);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-hard);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.service-row-main h3 {
+  font-family: var(--font-display);
+  font-size: var(--text-card);
+  margin: var(--space-1) 0;
+}
+
+.service-row-main p {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-label);
 }
 
 .service-grid {
@@ -535,6 +635,74 @@
   margin: var(--space-3) auto 0;
 }
 
+.ticket-meta-note {
+  margin-top: var(--space-4);
+  font-size: var(--text-meta);
+  color: var(--color-ink-muted);
+}
+
+.ticket-meta-note p {
+  margin: var(--space-2) 0 0;
+}
+
+.ticket-actions-row {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.service-req-banner {
+  margin-left: var(--step-indent);
+  margin-bottom: var(--space-5);
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.service-req-banner svg {
+  flex-shrink: 0;
+  margin-top: var(--space-1);
+}
+
+.track-form-card {
+  max-width: 680px;
+  padding: var(--space-5);
+}
+
+.track-input-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.track-input-row input {
+  flex: 1;
+}
+
+.track-result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.track-timeline-card {
+  padding: var(--space-5);
+}
+
+.track-timeline-card h2 {
+  font-family: var(--font-display);
+  font-size: var(--text-card);
+  margin: var(--space-1) 0 var(--space-3);
+}
+
+.track-estimate-row {
+  margin-top: var(--space-2);
+  font-size: var(--text-label);
+  color: var(--color-ink);
+}
+
 .ticket-confirmation {
   width: min(640px, 100%);
   margin: var(--space-3) auto 0;
@@ -633,12 +801,72 @@
 /* Lobby Display (/display) */
 .lobby-display {
   min-height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
   background: var(--board-bg);
   color: var(--board-fg);
   padding: var(--page-pad);
   display: grid;
+  grid-template-rows: auto 1fr;
   gap: var(--space-6);
   align-content: start;
+}
+
+.lobby-timestamp-box {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--board-cell);
+  border: var(--border-w) solid var(--board-line);
+  border-radius: var(--radius-sm);
+  color: var(--board-fg);
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+
+.lobby-board-full .board-panggil {
+  height: 100%;
+  padding: var(--space-6);
+  border-color: var(--board-line);
+  box-shadow: none;
+}
+
+.lobby-board-full .board-panggil-head {
+  font-size: var(--text-card);
+  margin-bottom: var(--space-4);
+}
+
+.lobby-board-full .board-row {
+  grid-template-columns: minmax(140px, 260px) 1fr auto;
+  padding: var(--space-4) 0;
+}
+
+.lobby-board-full .board-loket {
+  font-size: var(--text-page-title);
+}
+
+.lobby-board-full .board-loket small {
+  font-size: var(--text-body);
+}
+
+.lobby-board-full .flap span {
+  min-width: clamp(36px, 5vw, 72px);
+  height: clamp(56px, 8vw, 96px);
+  font-size: clamp(32px, 5vw, 68px);
+}
+
+.lobby-empty-board {
+  display: grid;
+  place-items: center;
+  min-height: 50vh;
+}
+
+.lobby-empty-text {
+  font-family: var(--font-display);
+  font-size: var(--text-page-title);
+  color: var(--board-muted);
+  margin: 0;
 }
 
 .lobby-header {

@@ -1,13 +1,14 @@
-import { ArrowLeft, ArrowRight, GraduationCap, LockKeyhole, Mail } from 'lucide-react'
+import { ArrowLeft, ArrowRight, GraduationCap } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import Field from './Field.jsx'
 import { demoUsers } from '../../mocks/userData.js'
 import { setDemoUser } from '../../services/authService.js'
 
 const roleCopy = {
-  student: { label: 'Mahasiswa', title: 'Student Portal', path: '/student/dashboard' },
-  lecturer: { label: 'Dosen', title: 'Lecturer Portal', path: '/lecturer/dashboard' },
-  admin: { label: 'Administrator', title: 'Admin Portal', path: '/admin/dashboard' },
+  student: { label: 'Mahasiswa', title: 'Portal Mahasiswa', path: '/student/dashboard' },
+  lecturer: { label: 'Dosen', title: 'Portal Dosen', path: '/lecturer/dashboard' },
+  admin: { label: 'Administrator', title: 'Portal Admin', path: '/admin/dashboard' },
 }
 
 export default function PortalLogin({ role }) {
@@ -20,9 +21,14 @@ export default function PortalLogin({ role }) {
 
   function signIn(event) {
     event.preventDefault()
-    const user = demoUsers.find((item) => item.role === role && item.email.toLowerCase() === email.trim().toLowerCase() && item.password === password)
+    const user = demoUsers.find(
+      (item) =>
+        item.role === role &&
+        item.email.toLowerCase() === email.trim().toLowerCase() &&
+        item.password === password
+    )
     if (!user) {
-      setError('Email atau kata sandi tidak sesuai dengan akun demo.')
+      setError(`Email atau kata sandi tidak cocok. Gunakan akun demo ${demoUser.email}.`)
       return
     }
 
@@ -33,27 +39,79 @@ export default function PortalLogin({ role }) {
   return (
     <main className="login-page">
       <section className="login-aside">
-        <Link className="brand login-brand" to="/"><span className="brand-mark"><GraduationCap size={21} /></span><span>Smart<span className="brand-light">Campus</span></span></Link>
+        <Link className="brand login-brand" to="/">
+          <span className="brand-mark">
+            <GraduationCap size={21} />
+          </span>
+          <span>
+            Smart<span className="brand-light">Campus</span>
+          </span>
+        </Link>
         <div className="login-aside-content">
-          <span className="eyebrow">SMART CAMPUS SERVICE</span>
-          <h1>Campus life,<br />made a little<br /><span>simpler.</span></h1>
-          <p>Akses fitur dan layanan kampus melalui portal {copy.label} Smart Campus.</p>
+          <span className="eyebrow">LAYANAN TERPADU KAMPUS</span>
+          <h1>Antrean loket, bimbingan, dan surat aktif dalam satu tempat.</h1>
+          <p>Masuk ke {copy.title} untuk mengelola jadwal bimbingan dan layanan akademik Anda.</p>
         </div>
         <span className="login-aside-footer">SMART CAMPUS · {copy.label.toUpperCase()}</span>
       </section>
       <section className="login-form-side">
-        <Link to="/" className="back-home"><ArrowLeft size={15} /> Kembali ke beranda</Link>
+        <Link to="/" className="back-home">
+          <ArrowLeft size={15} /> Kembali ke beranda
+        </Link>
         <div className="login-form-wrap">
-          <div className="login-form-heading"><span className="eyebrow">MODE DEMO · SELAMAT DATANG</span><h2>Masuk ke<br />{copy.title}.</h2><p>Mode demo: gunakan akun uji yang tersedia untuk melanjutkan.</p></div>
-          <form onSubmit={signIn}>
-            <label className="field-label">Email<span className="input-with-icon"><Mail size={17} /><input type="email" placeholder={demoUser.email} value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" required /></span></label>
-            <label className="field-label">Kata sandi<span className="input-with-icon"><LockKeyhole size={17} /><input type="password" placeholder="Masukkan kata sandi" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required /></span></label>
-            {error && <p className="form-error" role="alert">{error}</p>}
-            <button type="submit" className="button button-primary login-submit">Masuk <ArrowRight size={16} /></button>
+          <div className="login-form-heading">
+            <span className="eyebrow">MODE DEMO · {copy.label.toUpperCase()}</span>
+            <h2>Masuk ke {copy.title}</h2>
+            <p>Gunakan akun uji di bawah untuk mencoba fitur peran {copy.label}.</p>
+          </div>
+          <form onSubmit={signIn} noValidate>
+            <Field
+              id={`login-email-${role}`}
+              label="Alamat Email"
+              hint={`Contoh akun demo: ${demoUser.email}`}
+              error={error}
+            >
+              <input
+                id={`login-email-${role}`}
+                type="email"
+                placeholder={demoUser.email}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                autoComplete="username"
+                aria-describedby={error ? `login-email-${role}-error` : `login-email-${role}-hint`}
+                required
+              />
+            </Field>
+            <Field
+              id={`login-password-${role}`}
+              label="Kata Sandi"
+              hint={`Kata sandi demo: ${demoUser.password}`}
+            >
+              <input
+                id={`login-password-${role}`}
+                type="password"
+                placeholder="Masukkan kata sandi"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="current-password"
+                aria-describedby={`login-password-${role}-hint`}
+                required
+              />
+            </Field>
+            <button type="submit" className="button button-primary login-submit">
+              Masuk ke {copy.title} <ArrowRight size={16} />
+            </button>
           </form>
-          <p className="demo-note">Akun demo: {demoUser.email} · {demoUser.password}</p>
+          <p className="demo-note">
+            Akun demo: <strong>{demoUser.email}</strong> · Sandi: <strong>{demoUser.password}</strong>
+          </p>
         </div>
-        <div className="login-bottom-note">Butuh akses lain? <Link to={`/${role === 'student' ? 'lecturer' : 'student'}/login`}>Buka portal lain</Link></div>
+        <div className="login-bottom-note">
+          Peran lain:{' '}
+          <Link to="/student/login">Mahasiswa</Link> ·{' '}
+          <Link to="/lecturer/login">Dosen</Link> ·{' '}
+          <Link to="/admin/login">Admin</Link>
+        </div>
       </section>
     </main>
   )

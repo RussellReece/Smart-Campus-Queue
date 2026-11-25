@@ -121,7 +121,8 @@ Semua nilai berasal dari `src/styles/tokens.css`. Tidak ada hex, px spacing, dur
      - `.sc-search-wrap`: `min-width: 220px`
      - `.sc-modal`: `width: min(520px, 100%)`
    - `public.css`:
-     - `.service-grid`: `grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr))`
+     - `.service-featured-stats`: `grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr))`
+     - `.service-grid`, `.track-result-grid`: `grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr))`
      - `.queue-form`: `width: min(760px, 100%)`
      - `.ticket-result-wrap`, `.ticket-confirmation`: `width: min(640px, 100%)`
      - `.track-result`: `max-width: 680px`

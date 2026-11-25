@@ -1,9 +1,16 @@
 import { Check, Clock3, Info, MapPin, UsersRound } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
+import { LoketIllustration } from '../../assets/illustrations/Illustrations.jsx'
 import Button from '../../components/ui/Button.jsx'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import ErrorState from '../../components/ui/ErrorState.jsx'
+import Field from '../../components/ui/Field.jsx'
+import LoadingState from '../../components/ui/LoadingState.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
+import Stepper from '../../components/ui/Stepper.jsx'
 import TicketCard from '../../components/ui/TicketCard.jsx'
+import Toast from '../../components/ui/Toast.jsx'
 import { createQueueTicket, getActiveServices } from '../../services/queueService.js'
 import { formatTimeShort } from '../../utils/clock.js'
 
@@ -20,20 +27,38 @@ export default function TakeQueue() {
     queryService ||
     (pathname.endsWith('/pmb') ? 'pmb' : pathname.endsWith('/tu') ? 'tu' : '')
 
-  const [services] = useState(() => {
+  const [servicesState, setServicesState] = useState(() => {
     const res = getActiveServices()
-    return res.ok ? res.data : []
+    return {
+      loading: false,
+      error: res.ok ? '' : res.message || 'Gagal memuat daftar layanan.',
+      items: res.ok ? res.data || [] : [],
+    }
   })
+
   const [serviceId, setServiceId] = useState(initialService)
   const [guestName, setGuestName] = useState('')
   const [contact, setContact] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [ticket, setTicket] = useState(null)
+  const [toastMsg, setToastMsg] = useState('')
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const idempotencyKeyRef = useRef(createIdempotencyKey())
 
+  const services = servicesState.items
   const selectedService = services.find((s) => s.id === serviceId) || null
+  const currentStep = ticket ? 2 : serviceId ? 1 : 0
+
+  function reloadServices() {
+    setServicesState((s) => ({ ...s, loading: true, error: '' }))
+    const res = getActiveServices()
+    setServicesState({
+      loading: false,
+      error: res.ok ? '' : res.message || 'Gagal memuat daftar layanan.',
+      items: res.ok ? res.data || [] : [],
+    })
+  }
 
   function joinQueue(event) {
     event.preventDefault()
@@ -62,36 +87,70 @@ export default function TakeQueue() {
     }
 
     setTicket(res.data)
+    setToastMsg('Antrean diambil')
     idempotencyKeyRef.current = createIdempotencyKey()
   }
+
+  const nameError = fieldErrors.guest_name ? fieldErrors.guest_name[0] : ''
+  const contactError = fieldErrors.contact ? fieldErrors.contact[0] : ''
 
   return (
     <main className="public-page section-shell">
       <PageHeader
         eyebrow="LAYANAN KAMPUS"
         title="Ambil nomor antrean."
-        description="Pilih layanan yang dibutuhkan dan simpan kode tracking Anda."
+        description="Pilih layanan yang dibutuhkan, isi nama Anda, dan simpan kode lacak 8 karakter."
       />
-      {ticket ? (
+
+      <Stepper steps={['Layanan', 'Data', 'Tiket']} current={currentStep} />
+
+      {servicesState.loading ? (
+        <div className="card-panel queue-form">
+          <LoadingState lines={4} />
+        </div>
+      ) : servicesState.error ? (
+        <div className="card-panel queue-form">
+          <ErrorState
+            illustration={<LoketIllustration />}
+            title="Gagal memuat layanan antrean"
+            description={servicesState.error}
+            onRetry={reloadServices}
+          />
+        </div>
+      ) : services.length === 0 ? (
+        <div className="card-panel queue-form">
+          <EmptyState
+            illustration={<LoketIllustration />}
+            title="Belum ada layanan tersedia"
+            description="Saat ini tidak ada layanan antrean yang dapat dipilih."
+          />
+        </div>
+      ) : ticket ? (
         <section className="ticket-result-wrap">
           <TicketCard
             displayNumber={ticket.display_number}
             ticketCode={ticket.ticket_code}
+            serviceId={ticket.service_id}
             serviceName={ticket.service_name}
             location={ticket.location}
             status={ticket.status}
             loket={ticket.counter_name}
             waitingAhead={0}
           >
-            <div style={{ marginTop: 'var(--space-4)', fontSize: 'var(--text-meta)', color: 'var(--color-ink-muted)' }}>
+            <div className="ticket-meta-note">
               <div>Waktu dibuat: {formatTimeShort(ticket.created_at)} WIB</div>
-              {ticket.letter_ref && <div>Referensi surat: <strong>{ticket.letter_ref}</strong></div>}
-              <p style={{ margin: 'var(--space-2) 0 0' }}>
-                Simpan kode tracking <strong>{ticket.ticket_code}</strong> dan pantau giliran Anda
-                melalui tautan di bawah. Datang ke loket saat status berubah menjadi Dipanggil.
+              {ticket.letter_ref && (
+                <div>
+                  Referensi surat: <strong>{ticket.letter_ref}</strong>
+                </div>
+              )}
+              <p>
+                Simpan kode lacak <strong>{ticket.ticket_code}</strong> (terpisah dari nomor
+                antrean <strong>{ticket.display_number}</strong>) dan pantau giliran Anda melalui
+                tautan di bawah. Datang ke loket saat status berubah menjadi Dipanggil.
               </p>
             </div>
-            <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-4)', flexWrap: 'wrap' }}>
+            <div className="ticket-actions-row">
               <Link className="button button-primary" to={`/track/${ticket.ticket_code}`}>
                 Pantau Antrean
               </Link>
@@ -99,6 +158,7 @@ export default function TakeQueue() {
                 variant="outline"
                 onClick={() => {
                   setTicket(null)
+                  setToastMsg('')
                   setGuestName('')
                   setContact('')
                   setServiceId(initialService)
@@ -133,13 +193,17 @@ export default function TakeQueue() {
                 <button
                   key={service.id}
                   type="button"
+                  role="radio"
+                  aria-checked={selected}
                   disabled={!service.open}
                   className={`queue-service-option${selected ? ' selected' : ''}${
                     !service.open ? ' disabled' : ''
                   }`}
                   onClick={() => setServiceId(service.id)}
                 >
-                  <span className="radio-dot">{selected && <i />}</span>
+                  <span className="radio-dot" aria-hidden="true">
+                    {selected && <i />}
+                  </span>
                   <span className="option-content">
                     <strong>{service.name}</strong>
                     <small>
@@ -162,13 +226,11 @@ export default function TakeQueue() {
           </div>
 
           {selectedService && (
-            <div
-              className="summary-note"
-              style={{ marginLeft: 'var(--step-indent)', marginBottom: 20, display: 'flex', gap: 8, alignItems: 'flex-start' }}
-            >
-              <Info size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+            <div className="summary-note service-req-banner">
+              <Info size={15} />
               <div>
-                <strong>Persyaratan {selectedService.name}:</strong> {selectedService.requirements}
+                <strong>Persyaratan {selectedService.name}:</strong>{' '}
+                {selectedService.requirements}
               </div>
             </div>
           )}
@@ -185,37 +247,42 @@ export default function TakeQueue() {
           </div>
 
           <div className="form-grid">
-            <label className="field-label">
-              <span>Nama Lengkap *</span>
+            <Field
+              id="queue-guest-name"
+              label="Nama Lengkap *"
+              hint="Isi nama sesuai KTP atau Kartu Tanda Mahasiswa."
+              error={nameError}
+            >
               <input
+                id="queue-guest-name"
                 type="text"
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
                 placeholder="Contoh: Andi Pratama"
-                aria-invalid={Boolean(fieldErrors.guest_name)}
+                aria-invalid={Boolean(nameError)}
+                aria-describedby={nameError ? 'queue-guest-name-error' : 'queue-guest-name-hint'}
                 required
               />
-              {fieldErrors.guest_name && (
-                <span className="field-error" role="alert">
-                  {fieldErrors.guest_name[0]}
-                </span>
-              )}
-            </label>
-            <label className="field-label">
-              <span>HP atau Email (Opsional)</span>
+            </Field>
+
+            <Field
+              id="queue-guest-contact"
+              label="HP atau Email (Opsional)"
+              hint="Kosongkan bila tidak ingin menyertakan kontak, atau isi minimal 5 karakter."
+              error={contactError}
+            >
               <input
+                id="queue-guest-contact"
                 type="text"
                 value={contact}
                 onChange={(e) => setContact(e.target.value)}
-                placeholder="Contoh: 0812... atau nama@email.com"
-                aria-invalid={Boolean(fieldErrors.contact)}
+                placeholder="Contoh: 08123456789 atau nama@kampus.ac.id"
+                aria-invalid={Boolean(contactError)}
+                aria-describedby={
+                  contactError ? 'queue-guest-contact-error' : 'queue-guest-contact-hint'
+                }
               />
-              {fieldErrors.contact && (
-                <span className="field-error" role="alert">
-                  {fieldErrors.contact[0]}
-                </span>
-              )}
-            </label>
+            </Field>
           </div>
 
           {error && (
@@ -225,13 +292,15 @@ export default function TakeQueue() {
           )}
 
           <div className="form-submit-row">
-            <span>Nomor antrean & kode tracking dibuat otomatis.</span>
+            <span>Nomor antrean & kode lacak 8 karakter dibuat otomatis.</span>
             <Button type="submit" variant="primary" loading={isSubmitting} disabled={isSubmitting}>
-              Ambil Nomor Antrean
+              Ambil antrean
             </Button>
           </div>
         </form>
       )}
+
+      <Toast message={toastMsg} onClose={() => setToastMsg('')} />
     </main>
   )
 }
