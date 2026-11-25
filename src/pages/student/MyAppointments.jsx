@@ -1,12 +1,16 @@
 import { CalendarPlus, Check, Clock3, History } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { KalenderIllustration } from '../../assets/illustrations/Illustrations.jsx'
 import Button from '../../components/ui/Button.jsx'
 import ConfirmationDialog from '../../components/ui/ConfirmationDialog.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
+import ErrorState from '../../components/ui/ErrorState.jsx'
+import LoadingState from '../../components/ui/LoadingState.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
+import TicketCard from '../../components/ui/TicketCard.jsx'
 import {
   cancelAppointmentByStudent,
   getAppointments,
@@ -22,6 +26,8 @@ const filters = [
 ]
 
 export default function MyAppointments() {
+  const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const [items, setItems] = useState(() => getAppointments())
   const [filter, setFilter] = useState('all')
   const [notice, setNotice] = useState('')
@@ -31,6 +37,19 @@ export default function MyAppointments() {
 
   const visible =
     filter === 'all' ? items : items.filter((item) => item.status === filter)
+  const activeConfirmed = items.find((item) => item.status === 'confirmed') || null
+
+  function reloadAppointments() {
+    setLoading(true)
+    setLoadError('')
+    try {
+      setItems(getAppointments())
+    } catch {
+      setLoadError('Gagal memuat daftar jadwal konsultasi Anda.')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   function handleConfirmCancel() {
     if (!cancelTarget) return
@@ -69,6 +88,21 @@ export default function MyAppointments() {
         </div>
       )}
 
+      {activeConfirmed && (
+        <section className="active-appt-ticket-section" aria-label="Tiket appointment aktif">
+          <TicketCard
+            displayNumber={activeConfirmed.time}
+            ticketCode={activeConfirmed.id}
+            serviceId="pmb"
+            serviceName={`Bimbingan · ${activeConfirmed.lecturer_name}`}
+            location={activeConfirmed.topic}
+            status={activeConfirmed.status}
+            loket={activeConfirmed.date}
+            dateLabel={`${activeConfirmed.date} · ${activeConfirmed.time} WIB`}
+          />
+        </section>
+      )}
+
       <div className="filter-tabs" role="tablist" aria-label="Filter appointments">
         {filters.map((tab) => (
           <button
@@ -90,7 +124,16 @@ export default function MyAppointments() {
       </div>
 
       <section className="appointment-list-card content-card">
-        {visible.length ? (
+        {loading ? (
+          <LoadingState lines={4} />
+        ) : loadError ? (
+          <ErrorState
+            illustration={<KalenderIllustration />}
+            title="Gagal memuat jadwal konsultasi"
+            description={loadError}
+            onRetry={reloadAppointments}
+          />
+        ) : visible.length ? (
           visible.map((item) => {
             const parts = String(item.date || '').split('-')
             return (
@@ -106,10 +149,10 @@ export default function MyAppointments() {
                     <StatusBadge status={item.status} />
                   </div>
                   <p>
-                    {item.lecturer_name} <span>·</span> {item.type}
+                    {item.lecturer_name} <span>·</span> Kode: <strong>{item.id}</strong>
                   </p>
                   {item.cancel_reason && (
-                    <p style={{ color: 'var(--color-danger)', margin: '2px 0 6px' }}>
+                    <p className="appt-cancel-reason">
                       Alasan dosen: {item.cancel_reason}
                     </p>
                   )}
@@ -145,6 +188,7 @@ export default function MyAppointments() {
           })
         ) : (
           <EmptyState
+            illustration={<KalenderIllustration />}
             title="Belum ada appointment"
             description="Tidak ada appointment pada kategori filter ini."
           />
@@ -169,26 +213,14 @@ export default function MyAppointments() {
         onClose={() => setHistoryTarget(null)}
         title={historyTarget ? `Riwayat Status — ${historyTarget.id}` : ''}
       >
-        <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
+        <div className="history-modal-list">
           {(historyTarget?.status_history || []).map((h, i) => (
-            <div
-              key={`${h.at}-${i}`}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: 'var(--space-3)',
-                border: 'var(--border-w) solid var(--color-line)',
-                borderRadius: 'var(--radius-sm)',
-              }}
-            >
+            <div key={`${h.at}-${i}`} className="history-modal-item">
               <div>
                 <StatusBadge status={h.status} />
-                <div style={{ fontSize: 'var(--text-meta)', color: 'var(--color-ink-muted)', marginTop: 'var(--space-1)' }}>
-                  {h.note}
-                </div>
+                <div className="history-modal-note">{h.note}</div>
               </div>
-              <span className="tabular-nums" style={{ fontSize: 'var(--text-meta)', color: 'var(--color-ink-muted)' }}>
+              <span className="tabular-nums history-modal-time">
                 {formatTimeShort(h.at)}
               </span>
             </div>

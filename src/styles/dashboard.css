@@ -400,6 +400,23 @@
 .time-slot.selected { background: var(--color-ink); color: var(--color-paper); }
 .booking-step-card > .field-label { margin: var(--space-4) 0 0 var(--step-indent); }
 
+.booking-slot-heading { margin-top: var(--space-4); }
+.booking-fields-stack { display: grid; gap: var(--space-4); margin: var(--space-5) 0 0 var(--step-indent); }
+.booking-confirmed-wrap { display: grid; gap: var(--space-3); margin-bottom: var(--space-5); }
+.active-appt-ticket-section { margin-bottom: var(--space-5); }
+.appt-cancel-reason { color: var(--color-danger); margin: var(--space-1) 0 var(--space-2); font-weight: 600; }
+.history-modal-list { display: grid; gap: var(--space-3); }
+.history-modal-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-3);
+  border: var(--border-w) solid var(--color-line);
+  border-radius: var(--radius-sm);
+}
+.history-modal-note { font-size: var(--text-meta); color: var(--color-ink-muted); margin-top: var(--space-1); }
+.history-modal-time { font-size: var(--text-meta); color: var(--color-ink-muted); }
+
 .booking-summary { position: sticky; top: var(--space-5); padding: var(--space-5); }
 .booking-summary h2 { font-family: var(--font-display); font-size: var(--text-card); margin: var(--space-2) 0 var(--space-1); }
 .booking-summary > p { font-size: var(--text-meta); color: var(--color-ink-muted); margin: 0; }

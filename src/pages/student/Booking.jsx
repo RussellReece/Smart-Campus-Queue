@@ -1,25 +1,41 @@
 import { useState } from 'react'
-import { CalendarDays, Check, Clock3 } from 'lucide-react'
+import { Check, Clock3 } from 'lucide-react'
+import { KalenderIllustration } from '../../assets/illustrations/Illustrations.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
+import ErrorState from '../../components/ui/ErrorState.jsx'
+import Field from '../../components/ui/Field.jsx'
+import LoadingState from '../../components/ui/LoadingState.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
+import SlotChip from '../../components/ui/SlotChip.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
+import TicketCard from '../../components/ui/TicketCard.jsx'
 import { lecturers } from '../../mocks/lecturerData.js'
 import { createAppointment } from '../../services/appointmentService.js'
-import { getAvailableSlots } from '../../services/availabilityService.js'
+import { getAvailableSlots, getLecturerAvailability } from '../../services/availabilityService.js'
 
 const bookingLecturers = [
-  { id: 'LEC-001', name: 'Dr. Budi Santoso', department: 'Informatika', initials: 'BS', color: 'mint' },
+  { id: 'LEC-001', name: 'Dr. Budi Santoso', department: 'Informatika' },
   ...lecturers,
 ]
 
+function loadConcreteSlots(lecId) {
+  const avail = getLecturerAvailability(lecId)
+  const fullSlots = Array.isArray(avail?.slots) ? avail.slots : []
+  if (fullSlots.length > 0) return fullSlots
+  return getAvailableSlots(lecId)
+}
+
 export default function Booking() {
   const [lecturerId, setLecturerId] = useState(bookingLecturers[0].id)
-  const [slots, setSlots] = useState(() => getAvailableSlots(bookingLecturers[0].id))
+  const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [slots, setSlots] = useState(() => loadConcreteSlots(bookingLecturers[0].id))
   const [selectedSlotId, setSelectedSlotId] = useState(() => {
-    const initial = getAvailableSlots(bookingLecturers[0].id)
-    return initial[0]?.id || ''
+    const initial = loadConcreteSlots(bookingLecturers[0].id)
+    const firstAvail = initial.find((s) => !s.status || s.status === 'available')
+    return firstAvail?.id || ''
   })
   const [topic, setTopic] = useState('')
   const [notes, setNotes] = useState('')
@@ -28,14 +44,25 @@ export default function Booking() {
 
   const selectedLecturer =
     bookingLecturers.find((l) => l.id === lecturerId) || bookingLecturers[0]
-  const selectedSlot = slots.find((s) => s.id === selectedSlotId) || slots[0] || null
+  const availableSlots = slots.filter((s) => !s.status || s.status === 'available')
+  const selectedSlot =
+    availableSlots.find((s) => s.id === selectedSlotId) || availableSlots[0] || null
 
   function handleSelectLecturer(nextId) {
     setLecturerId(nextId)
-    const nextSlots = getAvailableSlots(nextId)
-    setSlots(nextSlots)
-    setSelectedSlotId(nextSlots[0]?.id || '')
-    setError('')
+    setLoading(true)
+    setLoadError('')
+    try {
+      const nextSlots = loadConcreteSlots(nextId)
+      setSlots(nextSlots)
+      const firstAvail = nextSlots.find((s) => !s.status || s.status === 'available')
+      setSelectedSlotId(firstAvail?.id || '')
+      setError('')
+    } catch {
+      setLoadError('Gagal memuat slot ketersediaan dosen.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   function handleSubmit(e) {
@@ -68,9 +95,10 @@ export default function Booking() {
     setConfirmed(res.data)
     setTopic('')
     setNotes('')
-    const updatedSlots = getAvailableSlots(lecturerId)
+    const updatedSlots = loadConcreteSlots(lecturerId)
     setSlots(updatedSlots)
-    setSelectedSlotId(updatedSlots[0]?.id || '')
+    const firstAvail = updatedSlots.find((s) => !s.status || s.status === 'available')
+    setSelectedSlotId(firstAvail?.id || '')
   }
 
   return (
@@ -82,9 +110,21 @@ export default function Booking() {
       />
 
       {confirmed && (
-        <div className="inline-success" role="status">
-          <Check size={16} /> Appointment <strong>{confirmed.id}</strong> langsung{' '}
-          <StatusBadge status={confirmed.status} /> untuk {confirmed.date} pukul {confirmed.time}.
+        <div className="booking-confirmed-wrap" role="status">
+          <div className="inline-success">
+            <Check size={16} /> Appointment <strong>{confirmed.id}</strong> langsung{' '}
+            <StatusBadge status={confirmed.status} /> untuk {confirmed.date} pukul {confirmed.time}.
+          </div>
+          <TicketCard
+            displayNumber={confirmed.time}
+            ticketCode={confirmed.id}
+            serviceId="pmb"
+            serviceName={`Bimbingan · ${confirmed.lecturer_name}`}
+            location={confirmed.topic}
+            status={confirmed.status}
+            loket={confirmed.date}
+            dateLabel={`${confirmed.date} · ${confirmed.time} WIB`}
+          />
         </div>
       )}
 
@@ -94,7 +134,7 @@ export default function Booking() {
         </div>
       )}
 
-      <form className="booking-layout" onSubmit={handleSubmit}>
+      <form className="booking-layout" onSubmit={handleSubmit} noValidate>
         <div className="booking-form-column">
           <Card className="booking-step-card">
             <div className="form-section-title">
@@ -104,22 +144,25 @@ export default function Booking() {
                 <p>Pilih dosen pembimbing atau pengampu yang ingin Anda temui.</p>
               </div>
             </div>
-            <div className="lecturer-options">
+            <div className="lecturer-options" role="radiogroup" aria-label="Pilih dosen">
               {bookingLecturers.map((lec) => {
                 const selected = lec.id === lecturerId
                 return (
                   <button
                     key={lec.id}
                     type="button"
+                    role="radio"
+                    aria-checked={selected}
                     className={`lecturer-option${selected ? ' selected' : ''}`}
                     onClick={() => handleSelectLecturer(lec.id)}
                   >
-                    <span className="lecturer-avatar">{lec.initials}</span>
                     <span className="lecturer-info">
                       <strong>{lec.name}</strong>
                       <small>{lec.department}</small>
                     </span>
-                    <span className="lecturer-radio">{selected && <i />}</span>
+                    <span className="lecturer-radio" aria-hidden="true">
+                      {selected && <i />}
+                    </span>
                   </button>
                 )
               })}
@@ -131,55 +174,89 @@ export default function Booking() {
               <span className="form-step">02</span>
               <div>
                 <h2>Pilih Slot Tanggal Konkret</h2>
-                <p>Slot berasal dari jadwal mingguan dosen (4 minggu ke depan) dikurangi hari libur.</p>
+                <p>
+                  Slot berasal dari jadwal mingguan dosen (4 minggu ke depan) dikurangi hari libur.
+                  Slot yang sudah dipesan atau diblokir menampilkan alasan langsung di dalam chip.
+                </p>
               </div>
             </div>
 
-            <span className="slot-label" style={{ marginTop: 16 }}>
-              <Clock3 size={13} /> SLOT TERSEDIA ({slots.length})
+            <span className="slot-label booking-slot-heading">
+              <Clock3 size={13} /> SLOT TERSEDIA ({availableSlots.length} dari {slots.length} slot)
             </span>
 
-            {slots.length === 0 ? (
+            {loading ? (
+              <LoadingState lines={3} />
+            ) : loadError ? (
+              <ErrorState
+                illustration={<KalenderIllustration />}
+                title="Gagal memuat slot dosen"
+                description={loadError}
+                onRetry={() => handleSelectLecturer(lecturerId)}
+              />
+            ) : slots.length === 0 ? (
               <EmptyState
+                illustration={<KalenderIllustration />}
                 title="Belum ada slot tersedia"
                 description="Dosen ini belum memiliki slot konsultasi yang tersedia dalam 4 minggu ke depan."
               />
             ) : (
               <div className="slot-grid">
-                {slots.slice(0, 18).map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className={`time-slot${selectedSlot?.id === s.id ? ' selected' : ''}`}
-                    onClick={() => setSelectedSlotId(s.id)}
-                  >
-                    <CalendarDays size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} />
-                    {s.day_name.slice(0, 3)}, {s.date} · {s.time}
-                  </button>
-                ))}
+                {slots.slice(0, 18).map((s) => {
+                  const chipStatus = s.status || 'available'
+                  const chipLabel = `${s.day_name ? s.day_name.slice(0, 3) + ', ' : ''}${s.date} · ${s.time}`
+                  const chipReason =
+                    chipStatus === 'booked'
+                      ? 'dipesan'
+                      : chipStatus === 'blocked'
+                        ? s.reason || 'libur/rapat'
+                        : ''
+                  return (
+                    <SlotChip
+                      key={s.id}
+                      label={chipLabel}
+                      status={chipStatus}
+                      selected={selectedSlot?.id === s.id}
+                      reason={chipReason}
+                      onClick={() => setSelectedSlotId(s.id)}
+                    />
+                  )
+                })}
               </div>
             )}
 
-            <label className="field-label">
-              <span>Topik / Keperluan Konsultasi *</span>
-              <input
-                type="text"
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                placeholder="Contoh: Konsultasi KRS atau Bab 3 Skripsi"
-                required
-              />
-            </label>
+            <div className="booking-fields-stack">
+              <Field
+                id="booking-topic"
+                label="Topik / Keperluan Konsultasi *"
+                hint="Jelaskan agenda utama bimbingan agar dosen dapat menyiapkan berkas."
+              >
+                <input
+                  id="booking-topic"
+                  type="text"
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  placeholder="Contoh: Konsultasi KRS atau Bab 3 Skripsi"
+                  aria-describedby="booking-topic-hint"
+                  required
+                />
+              </Field>
 
-            <label className="field-label">
-              <span>Catatan Tambahan (Opsional)</span>
-              <input
-                type="text"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Ringkasan materi yang ingin dibahas"
-              />
-            </label>
+              <Field
+                id="booking-notes"
+                label="Catatan Tambahan (Opsional)"
+                hint="Ringkasan pertanyaan atau dokumen yang dibawa."
+              >
+                <input
+                  id="booking-notes"
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Ringkasan materi yang ingin dibahas"
+                  aria-describedby="booking-notes-hint"
+                />
+              </Field>
+            </div>
           </Card>
         </div>
 
