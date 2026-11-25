@@ -103,16 +103,39 @@ Semua nilai berasal dari `src/styles/tokens.css`. Tidak ada hex, px spacing, dur
 
 ### Pengecualian `px` yang Diizinkan di Luar `tokens.css`
 
-1. **Garis, offset mikro, dan fallback safe-area:** `0px` (di `env(safe-area-inset-*, 0px)`), `1px` / `-1px` (divider internal `1px solid`, offset hover tombol `translate(-1px, -1px)`, `.sr-only`).
-2. **Media query breakpoints:** `@media (max-width: 639px | 899px | 1023px)` dan `@media (min-width: 640px | 900px | 1024px)` yang selaras dengan `src/constants/breakpoints.js` (`sm: 640`, `nav: 900`, `lg: 1024`).
-3. **Geometri komponen kanonik dari `docs/style-guide.html`:**
-   - **TicketCard:** `max-width: 340px`, posisi takik `--tk-cut: 128px`, radius takik `circle 11px`, padding/margin internal takik (`10px`, `14px`, `18px`) agar takik sejajar tepat dengan garis putus-putus `.ticket-divider` di semua lebar layar.
-   - **BoardPanggil:** kolom loket `minmax(80px, 140px)`, sel flap `clamp(24px, 7vw, 34px)` × `clamp(40px, 10vw, 52px)`.
-   - **SlotChip:** `min-width: 84px`, arsiran diagonal `repeating-linear-gradient(135deg, transparent 0 6px, var(--color-line) 6px 7px)`.
-   - **StatusBadge:** ikon SVG `width: 14px; height: 14px`.
-   - **Sheet:** `width: min(320px, 88vw)`.
-   - **Navigasi Portal:** icon rail tablet `64px`; sidebar desktop `240px` (rentang `208–248px`).
-   - **Batas layar & kontainer:** `body { min-width: 320px }`, serta `min-width`/`max-width` kontainer grid dan kartu form/modal (`220px`, `240px`, `280px`, `300px`, `340px`, `380px`, `400px`, `520px`, `640px`, `680px`, `760px`).
+1. **Garis, offset mikro, dan fallback safe-area (`AGENTS.md` Bagian 6):** `0px` (di `env(safe-area-inset-*, 0px)`), `1px` / `-1px` (divider internal `1px solid`, offset hover tombol `translate(calc(-1 * 1px), calc(-1 * 1px))`, `.sr-only`).
+2. **Media query breakpoints (`responsive.css`):** `@media (max-width: 1023px)`, `@media (min-width: 640px) and (max-width: 1023px)`, `@media (max-width: 899px)`, `@media (max-width: 639px)`.
+3. **Daftar Bernama Geometri Komponen & Kontainer (Tanpa Kategori Terbuka):**
+   - `global.css`: `body { min-width: 320px }`
+   - `components.css`:
+     - `.ticket-card`: `--tk-cut: 128px`, `max-width: 340px`, `circle 11px`
+     - `.ticket-head`: `padding: 10px var(--space-5)`
+     - `.ticket-divider`: `margin: 0 14px`
+     - `.ticket-body`: `padding: 14px var(--space-5) 18px`
+     - `.board-row`: `grid-template-columns: minmax(80px, 140px) 1fr auto`
+     - `.flap span`: `min-width: clamp(24px, 7vw, 34px)`, `height: clamp(40px, 10vw, 52px)`, `font-size: clamp(24px, 7vw, 34px)`
+     - `.slot-chip-btn`: `min-width: 84px`
+     - `.slot-chip-btn[aria-disabled="true"]`: `repeating-linear-gradient(135deg, transparent 0 6px, var(--color-line) 6px 7px)`
+     - `.status-badge svg`: `width: 14px; height: 14px`
+     - `.sheet-panel`: `width: min(320px, 88vw)`
+     - `.sc-search-wrap`: `min-width: 220px`
+     - `.sc-modal`: `width: min(520px, 100%)`
+   - `public.css`:
+     - `.service-grid`: `grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr))`
+     - `.queue-form`: `width: min(760px, 100%)`
+     - `.ticket-result-wrap`, `.ticket-confirmation`: `width: min(640px, 100%)`
+     - `.track-result`: `max-width: 680px`
+     - `.login-form-wrap`: `width: min(400px, 100%)`
+     - `.lobby-board-full .flap span`: `min-width: clamp(36px, 5vw, 72px)`, `height: clamp(56px, 8vw, 96px)`, `font-size: clamp(32px, 5vw, 68px)`
+     - `.lobby-board-full .board-row`: `grid-template-columns: minmax(140px, 260px) 1fr auto`
+   - `dashboard.css`:
+     - `.portal-sidebar`: `width: 240px; flex: 0 0 240px`
+     - `.notif-popover`: `width: min(340px, 88vw); max-height: 380px`
+     - `.dashboard-stats`, `.admin-queue-summary`: `grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr))`
+     - `.booking-layout`: `grid-template-columns: 1fr 300px`
+     - `.booking-date-label`: `max-width: 240px`
+   - `responsive.css`:
+     - `.portal-sidebar` (tablet rail): `width: 64px; flex: 0 0 64px`
 
 ### Kontras (perkiraan hitung manual — verifikasi dengan alat kontras sebelum rilis)
 

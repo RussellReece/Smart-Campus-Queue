@@ -86,7 +86,7 @@ Sumber tunggal: `docs/STYLE_GUIDE.md` (v2.1). Palet, tipografi, komponen, motion
 - **Pengecualian `px` yang diizinkan:**
   1. `0` / `0px` (termasuk fallback `env(safe-area-inset-*, 0px)`), `1px` / `-1px` (border/divider tipis, offset hover tombol, `.sr-only`), `100%`, `50%`, dan `0.01ms` di blok `prefers-reduced-motion`.
   2. Breakpoint literal di `@media` (`639px`/`640px`, `899px`/`900px`, `1023px`/`1024px`) yang selaras dengan `src/constants/breakpoints.js`.
-  3. Geometri komponen kanonik dan batas kontainer yang didokumentasikan di `docs/STYLE_GUIDE.md` Bagian 1 ("Pengecualian `px` yang Diizinkan di Luar `tokens.css`": takik `TicketCard` `340px`/`128px`/`11px`/`10px`/`14px`/`18px`, sel flap `BoardPanggil`, `SlotChip` `84px`/`6px`/`7px`, ikon `StatusBadge` `14px`, `Sheet` `320px`, icon rail `64px`, sidebar `240px`, `body` `320px`, dan `min-width`/`max-width` kontainer grid/form/modal).
+  3. Daftar bernama geometri komponen dan selector kontainer yang didokumentasikan secara eksplisit di `docs/STYLE_GUIDE.md` Bagian 1 ("Pengecualian `px` yang Diizinkan di Luar `tokens.css`", tanpa kategori terbuka).
 - Status tidak boleh hanya berbeda warna (label teks + bentuk ikon).
 - Motion hanya `transform`/`opacity` dan menghormati `prefers-reduced-motion`.
 - Dilarang elemen dekoratif tanpa informasi. Ilustrasi SVG hanya di `EmptyState`, `ErrorState`, `NotFound`.

@@ -39,15 +39,15 @@ Tanggal pembaruan: 2026-11-24
 
 Penyetuju: **pemilik proyek** · Tanggal: **24 Nov 2026**.
 
-| ID | Keputusan | Status |
-|---|---|---|
-| **FD-08** | `docs/STYLE_GUIDE.md` & `docs/style-guide.html` (**"Papan Panggil" v2.1**) menggantikan SRS 6.1/6.2 dan aturan warna/font lama. SRS v1.2 tidak diubah; selisih dicatat. | `APPROVED` |
-| **FD-10** | Font `Archivo` (variable `wdth,wght`) & `Instrument Sans` dimuat via Google Fonts di `index.html` (`preconnect`, `display=swap`, fallback stack sesuai guide). Tanpa `@fontsource`. | `APPROVED` |
-| **FD-11** | Plain CSS: hapus `@import "tailwindcss"` dari `src/index.css` hanya setelah grep membuktikan tidak ada kelas utilitas Tailwind yang terpakai di `src/`. | `APPROVED` |
-| **FD-12** | Dark theme: sertakan token `[data-theme="dark"]` dan `--board-*` di `tokens.css`, tanpa toggle UI dan tanpa `prefers-color-scheme` otomatis. Toggle = fitur baru (status `OPEN`). | `APPROVED` |
-| **FD-13** | Route `/dev/style-guide` hanya aktif bila `import.meta.env.DEV`; tidak tampil di navbar/sidebar; tidak ikut build produksi. | `APPROVED` |
-| **FD-14** | Ilustrasi SVG hanya untuk `EmptyState`, `ErrorState`, `NotFound`. Dilarang sebagai hiasan di Home atau dashboard. | `APPROVED` |
-| **FD-15** | OQ-02 memakai baseline v1 (nama wajib; HP atau email opsional). OQ-09: hanya Admin yang memproses surat. | `APPROVED` |
-| **FD-16** | `docs/style-guide-react.html` tidak ada di repo; implementasi mengacu pada `docs/STYLE_GUIDE.md` dan `docs/style-guide.html`. | `APPROVED` |
-| **FD-17** | Angka breakpoint literal (`639/640`, `899/900`, `1023/1024`) di dalam `@media` diizinkan di CSS asalkan selaras dengan `src/constants/breakpoints.js`, disertai komentar acuan di `tokens.css`. | `APPROVED` |
-| **FD-18** | Penghapusan paket `tailwindcss` dan `@tailwindcss/vite` dari `package.json` ditunda ke Fase 4; penambahan devDependencies pengujian (`vitest`, `jsdom`, `@testing-library/*`) disetujui. | `APPROVED` |
+| ID | Keputusan | Dasar Pesan Pemilik Proyek | Status |
+|---|---|---|---|
+| **FD-08** | `docs/STYLE_GUIDE.md` & `docs/style-guide.html` (**"Papan Panggil" v2.1**) menggantikan SRS 6.1/6.2 dan aturan warna/font lama. SRS v1.2 tidak diubah; selisih dicatat. | *"A. KEPUTUSAN (catat di docs/FLOW_DECISIONS.md sebagai APPROVED, tanggal 24 Nov 2026...): 1. STYLE_GUIDE.md style-guide.html 'Papan Panggil' menggantikan SRS 6.1/6.2"* | `APPROVED` |
+| **FD-10** | Font `Archivo` (variable `wdth,wght`) & `Instrument Sans` dimuat via Google Fonts di `index.html` (`preconnect`, `display=swap`, fallback stack sesuai guide). Tanpa `@fontsource`. | *"2. Font: Google Fonts di index.html (preconnect, display=swap, fallback stack sesuai guide). Tanpa @fontsource."* | `APPROVED` |
+| **FD-11** | Plain CSS: hapus `@import "tailwindcss"` dari `src/index.css` hanya setelah grep membuktikan tidak ada kelas utilitas Tailwind yang terpakai di `src/`. | *"3. Plain CSS: hapus `@import \"tailwindcss\"` dari src/index.css HANYA setelah grep membuktikan tidak ada kelas utilitas Tailwind yang terpakai di src/"* | `APPROVED` |
+| **FD-12** | Dark theme: sertakan token `[data-theme="dark"]` dan `--board-*` di `tokens.css`, tanpa toggle UI dan tanpa `prefers-color-scheme` otomatis. Toggle = fitur baru (status `OPEN`). | *"4. Dark theme: sertakan token `[data-theme=\"dark\"]` dan `--board-*` di tokens.css, tetapi JANGAN aktifkan: tanpa toggle UI"* | `APPROVED` |
+| **FD-13** | Route `/dev/style-guide` hanya aktif bila `import.meta.env.DEV`; tidak tampil di navbar/sidebar; tidak ikut build produksi. | *"5. Route `/dev/style-guide` diizinkan hanya jika `import.meta.env.DEV`; tidak ada di navbar/sidebar; tidak ikut build produksi"* | `APPROVED` |
+| **FD-14** | Ilustrasi SVG hanya untuk `EmptyState`, `ErrorState`, `NotFound`. Dilarang sebagai hiasan di Home atau dashboard. | *"6. Ilustrasi SVG hanya untuk EmptyState, ErrorState, NotFound. Dilarang sebagai hiasan di Home atau dashboard."* | `APPROVED` |
+| **FD-15** | OQ-02 memakai baseline v1 (nama wajib; HP atau email opsional). OQ-09: hanya Admin yang memproses surat. | *"7. OQ-02: baseline v1 (nama wajib; HP atau email opsional). OQ-09: hanya Admin."* | `APPROVED` |
+| **FD-16** | `docs/style-guide-react.html` tidak ada di repo; implementasi mengacu pada `docs/STYLE_GUIDE.md` dan `docs/style-guide.html`. | *"8. `docs/style-guide-react.html` tidak ada; acuan pratinjau adalah `docs/style-guide.html`."* | `APPROVED` |
+| **FD-17** | Angka breakpoint literal (`639/640`, `899/900`, `1023/1024`) di dalam `@media` diizinkan di CSS asalkan selaras dengan `src/constants/breakpoints.js`, disertai komentar acuan di `tokens.css`. | *"TAMBAHAN KEPUTUSAN: Angka breakpoint literal (640, 900, 1024) di dalam @media diizinkan di CSS asalkan sama dengan src/constants/breakpoints.js."* | `PROPOSED` |
+| **FD-18** | Penghapusan paket `tailwindcss` dan `@tailwindcss/vite` dari `package.json` ditunda ke Fase 4; penambahan devDependencies pengujian (`vitest`, `jsdom`, `@testing-library/*`) dan skrip `scripts/check-compliance.mjs` (`npm run check:rules`). | *"Saya setujui penambahan devDependencies HANYA untuk pengujian: vitest, jsdom, @testing-library/react, @testing-library/user-event, @testing-library/jest-dom"* | `PROPOSED` |
