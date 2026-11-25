@@ -1,0 +1,20 @@
+[
+  {
+    "id": "pmb",
+    "name": "Informasi PMB",
+    "location": "Pusat layanan informasi kampus",
+    "hours": "08:00 – 16:00 WIB",
+    "requirements": "Siapkan identitas diri atau nomor pendaftaran calon mahasiswa.",
+    "waiting": 2,
+    "open": true
+  },
+  {
+    "id": "tu",
+    "name": "Tata Usaha",
+    "location": "Gedung administrasi · Lantai 1",
+    "hours": "08:00 – 16:00 WIB",
+    "requirements": "Siapkan KTM atau nomor referensi surat bila mengambil dokumen.",
+    "waiting": 1,
+    "open": true
+  }
+]

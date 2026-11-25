@@ -1,0 +1,737 @@
+SMART CAMPUS QUEUING & OUTREACH SYSTEM — PLANTUML SOURCE v1.2
+Sequence 1, 3, 4, 6 and multilayer architecture updated. Sequence 2 and 5 retained.
+
+==========================================================================================
+01_multilayer_architecture.puml
+==========================================================================================
+@startuml
+ title Smart Campus Queuing & Outreach System - Multilayer Architecture v1.2
+ skinparam componentStyle rectangle
+ skinparam shadowing false
+ skinparam packageStyle rectangle
+ skinparam defaultFontName Arial
+ left to right direction
+ actor Guest
+ actor Student
+ actor Lecturer
+ actor Admin
+ package "Presentation Layer | React + Vite" {
+   [Public Portal] as PUI
+   [Lobby Display /display] as DUI
+   [Student Portal] as SUI
+   [Lecturer Portal] as LUI
+   [Admin Portal] as AUI
+   [Shared UI Components] as Shared
+ }
+ package "Application / API Layer | Laravel" {
+   [Authentication / Sanctum] as Auth
+   [Queue + Counter Management] as Queue
+   [Appointment Management] as Apt
+   [Availability Rule / Slot Management] as Avail
+   [Letter Request Management] as Letter
+   [User / Advisor Assignment] as UserSvc
+   [Notification Service\nIn-app + Email] as Notify
+   [CSV Export Service] as Export
+ }
+ package "Data Access Layer | Repository / Eloquent" {
+   [QueueTicket + DailySequence] as QRepo
+   [Counter Repository] as CRepo
+   [Appointment Repository] as ARepo
+   [Slot Repository] as SRepo
+   [AvailabilityRule + Exception] as RRepo
+   [Letter Repository] as LRepo
+   [User + AdvisorAssignment] as URepo
+   [Notification Repository] as NRepo
+ }
+ database "Relational Database" as DB
+ cloud "Email Provider" as Email
+ Guest --> PUI
+ Guest --> DUI
+ Student --> SUI
+ Lecturer --> LUI
+ Admin --> AUI
+ PUI --> Shared
+ SUI --> Shared
+ LUI --> Shared
+ AUI --> Shared
+ PUI --> Queue
+ DUI --> Queue
+ SUI --> Auth
+ SUI --> Apt
+ SUI --> Letter
+ LUI --> Auth
+ LUI --> Avail
+ LUI --> Apt
+ AUI --> Auth
+ AUI --> Queue
+ AUI --> Apt
+ AUI --> Avail
+ AUI --> Letter
+ AUI --> UserSvc
+ AUI --> Export
+ Queue --> QRepo
+ Queue --> CRepo
+ Apt --> ARepo
+ Apt --> SRepo
+ Avail --> SRepo
+ Avail --> RRepo
+ Letter --> LRepo
+ UserSvc --> URepo
+ Notify --> NRepo
+ QRepo --> DB
+ CRepo --> DB
+ ARepo --> DB
+ SRepo --> DB
+ RRepo --> DB
+ LRepo --> DB
+ URepo --> DB
+ NRepo --> DB
+ Queue --> Notify
+ Apt --> Notify
+ Letter --> Notify
+ Notify --> Email
+ @enduml
+
+==========================================================================================
+02_sequence_public_take_queue.puml
+==========================================================================================
+@startuml
+ title Sequence 1 - Public mengambil tiket antrean (display number dan tracking code terpisah)
+ autonumber
+ skinparam shadowing false
+ skinparam sequenceMessageAlign center
+ skinparam responseMessageBelowArrow true
+ skinparam ParticipantPadding 22
+ skinparam BoxPadding 12
+ actor Guest
+ boundary "Public Queue Page\n(React)" as UI
+ control "QueueController\n(Laravel API)" as C
+ control "QueueService" as S
+ entity "QueueServiceRepository" as SR
+ entity "QueueDailySequenceRepository" as NR
+ entity "QueueTicketRepository" as TR
+ database "Database" as DB
+
+ == Memuat layanan aktif ==
+ Guest -> UI: Buka Ambil Antrean
+ UI -> C: GET /api/services
+ activate C
+ C -> S: getActiveServices()
+ activate S
+ S -> SR: listActiveServices()
+ activate SR
+ SR -> DB: SELECT active services
+ activate DB
+ DB --> SR: daftar layanan dan jam operasional
+ deactivate DB
+ SR --> S: services
+ deactivate SR
+ S --> C: services
+ deactivate S
+ C --> UI: 200 OK + daftar layanan
+ deactivate C
+ UI --> Guest: Tampilkan pilihan PMB / Tata Usaha
+
+ == Membuat tiket ==
+ Guest -> UI: Pilih layanan dan isi nama + kontak opsional
+ UI -> C: POST /api/queues {service_id, guest_name, contact?}
+ activate C
+ C -> S: createTicket(payload)
+ activate S
+ S -> S: Validasi field, layanan buka, dan kuota
+ alt Data tidak valid / layanan tutup / kuota penuh
+   S --> C: ValidationError / ServiceUnavailable
+   C --> UI: 422 / 409 + pesan kesalahan
+   UI --> Guest: Tampilkan alasan; tiket tidak dibuat
+ else Valid
+   S -> NR: lockDailySequence(service_id, queue_date)
+   activate NR
+   NR -> DB: SELECT sequence FOR UPDATE\n(service_id, queue_date)
+   activate DB
+   DB --> NR: last_number
+   deactivate DB
+   NR -> NR: Increment nomor secara transaksional
+   NR --> S: next_number
+   deactivate NR
+   S -> S: Bentuk display_number (P-012/T-012)\nGenerate ticket_code acak 8 karakter
+   note right of S
+     display_number: untuk dipanggil di loket.
+     ticket_code: rahasia untuk URL /track/{code}.
+     Keduanya tidak boleh saling menggantikan.
+   end note
+   S -> TR: createTicket(display_number, ticket_code,\nstatus=waiting, counter_id=null)
+   activate TR
+   TR -> DB: INSERT QueueTicket
+   activate DB
+   DB --> TR: ticket record
+   deactivate DB
+   TR --> S: ticket created
+   deactivate TR
+   S --> C: TicketCreated(display_number, ticket_code)
+   deactivate S
+   C --> UI: 201 Created + ticket data
+   deactivate C
+   UI --> Guest: Tampilkan TicketCard dan tautan tracking
+ end
+ note over UI,DB
+   Counter/loket fisik belum ditetapkan saat tiket dibuat.
+   counter_id diisi atomik ketika Admin menekan Panggil Berikutnya.
+ end note
+ @enduml
+
+==========================================================================================
+03_sequence_track_queue.puml
+==========================================================================================
+@startuml
+ title Sequence 2 - Guest melacak status antrean
+ autonumber
+ skinparam shadowing false
+ skinparam sequenceMessageAlign center
+ skinparam responseMessageBelowArrow true
+ skinparam ParticipantPadding 25
+
+ actor "Guest / Public" as Guest
+ participant "Tracking Page\nReact UI" as UI
+ participant "Queue API\nLaravel Controller" as API
+ participant "Queue Service" as Service
+ participant "Queue Repository\nModel" as Repo
+ database "Relational DB" as DB
+
+ Guest -> UI : Buka halaman Lacak Antrean
+ activate UI
+ UI --> Guest : Tampilkan field kode / nomor antrean
+ Guest -> UI : Masukkan kode tiket dan tekan Lacak
+ UI -> UI : Validasi format kode
+ UI -> API : GET /api/queues/{ticketCode}
+ activate API
+ API -> Service : getQueueStatus(ticketCode)
+ activate Service
+ Service -> Repo : findByTicketCode(ticketCode)
+ activate Repo
+ Repo -> DB : SELECT tiket berdasarkan ticket_code
+ activate DB
+ DB --> Repo : Data tiket atau hasil kosong
+ deactivate DB
+ Repo --> Service : Queue ticket result
+ deactivate Repo
+
+ alt Tiket ditemukan
+   Service -> Service : Susun status dan informasi layanan
+   Service --> API : Queue details and current status
+   API --> UI : 200 OK + queue details
+   deactivate Service
+   deactivate API
+   UI --> Guest : Tampilkan nomor, layanan, status, dan waktu
+ else Tiket tidak ditemukan
+   Service --> API : Ticket not found
+   deactivate Service
+   API --> UI : 404 Not Found
+   deactivate API
+   UI --> Guest : Tampilkan pesan kode tidak ditemukan
+ end
+ deactivate UI
+
+ note over UI,DB
+   Halaman tracking mengambil status terbaru dari Backend.
+   Frontend tidak mengubah status antrean secara lokal.
+ end note
+@enduml
+
+
+==========================================================================================
+04_sequence_student_appointment.puml
+==========================================================================================
+@startuml
+ title Sequence 3 - Student booking dan pembatalan appointment
+ autonumber
+ skinparam shadowing false
+ skinparam sequenceMessageAlign center
+ skinparam responseMessageBelowArrow true
+ skinparam ParticipantPadding 22
+ actor Student
+ boundary "Student Booking UI\n(React)" as UI
+ control "AppointmentController\n(Laravel API)" as C
+ control "AppointmentService" as S
+ entity "SlotRepository" as SR
+ entity "AppointmentRepository" as AR
+ entity "StatusHistoryRepository" as HR
+ control "NotificationService" as NS
+ database "Database" as DB
+ actor Lecturer
+
+ == Memilih slot tanggal konkret ==
+ Student -> UI: Buka Booking Konsultasi
+ UI -> C: GET /api/lecturers/{id}/slots?from=&to=
+ activate C
+ C -> S: getAvailableSlots(lecturer_id, range)
+ activate S
+ S -> SR: findAvailableSlots(range)
+ activate SR
+ SR -> DB: SELECT Slot aktif, belum dibooking\nJOIN AvailabilityRule / Exception
+ activate DB
+ DB --> SR: daftar Slot tersedia
+ deactivate DB
+ SR --> S: available slots
+ deactivate SR
+ S --> C: slots
+ deactivate S
+ C --> UI: 200 OK + slot_id, starts_at, ends_at
+ deactivate C
+ UI --> Student: Tampilkan slot yang tersedia
+
+ == Membuat appointment ==
+ Student -> UI: Pilih slot + isi topik/catatan
+ UI -> C: POST /api/appointments {slot_id, topic, notes}
+ activate C
+ C -> S: createAppointment(student, slot_id, payload)
+ activate S
+ S -> S: Validasi role, lead time >= 2 jam,\nmaksimal 2 appointment aktif dan tidak overlap
+ S -> SR: lockSlot(slot_id)
+ activate SR
+ SR -> DB: SELECT Slot FOR UPDATE
+ activate DB
+ DB --> SR: status Slot terkini
+ deactivate DB
+ SR --> S: locked slot
+ deactivate SR
+ alt Slot sudah tidak tersedia / validasi gagal
+   S --> C: Conflict / ValidationError
+   C --> UI: 409 / 422 + alasan
+   UI --> Student: Minta pilih slot lain atau koreksi data
+ else Slot tersedia dan valid
+   S -> AR: create(status=confirmed, slot_id)
+   activate AR
+   AR -> DB: INSERT Appointment +\nUPDATE Slot SET status=booked
+   activate DB
+   DB --> AR: appointment record
+   deactivate DB
+   AR --> S: appointment created
+   deactivate AR
+   S -> HR: recordStatusChange(confirmed)
+   HR -> DB: INSERT StatusHistory
+   S -> NS: notifyLecturer + notifyStudent
+   activate NS
+   NS -> DB: INSERT in-app notifications / queue email
+   DB --> NS: notification records
+   NS --> Lecturer: Notifikasi booking baru
+   NS --> Student: Konfirmasi booking
+   deactivate NS
+   S --> C: AppointmentCreated(status=confirmed)
+   deactivate S
+   C --> UI: 201 Created + appointment
+   deactivate C
+   UI --> Student: Tampilkan konfirmasi appointment
+ end
+
+ == Pembatalan oleh Student ==
+ opt Student membatalkan appointment miliknya
+   Student -> UI: Klik Batalkan Appointment
+   UI -> C: POST /api/appointments/{id}/cancel
+   activate C
+   C -> S: cancelByStudent(appointment_id)
+   activate S
+   S -> AR: lockAppointment(appointment_id)
+   activate AR
+   AR -> DB: SELECT Appointment + Slot FOR UPDATE
+   DB --> AR: appointment dan waktu mulai
+   AR --> S: locked appointment
+   deactivate AR
+   alt Pemilik benar, status confirmed, masih >= 2 jam sebelum mulai
+     S -> AR: set cancelled_by_student; release Slot
+     AR -> DB: UPDATE Appointment, Slot
+     S -> HR: record cancellation history
+     HR -> DB: INSERT StatusHistory
+     S -> NS: notifyLecturer
+     NS -> DB: simpan notifikasi
+     S --> C: Cancelled
+     C --> UI: 200 OK
+     UI --> Student: Tampilkan pembatalan berhasil
+   else Bukan pemilik / melewati batas 2 jam / status bukan confirmed
+     S --> C: Forbidden / Conflict
+     C --> UI: 403 / 409 + alasan
+     UI --> Student: Tampilkan aturan pembatalan
+   end
+   deactivate S
+   deactivate C
+ end
+ note over Student,Lecturer
+   Appointment langsung confirmed setelah booking berhasil.
+   Lecturer tidak menolak booking; pembatalan oleh Lecturer wajib menyertakan alasan.
+   Reschedule dilakukan sebagai cancel + booking baru dan dicatat di StatusHistory.
+ end note
+ @enduml
+
+==========================================================================================
+05_sequence_lecturer_availability.puml
+==========================================================================================
+@startuml
+ title Sequence 4 - Lecturer mengelola AvailabilityRule, Slot, dan Exception
+ autonumber
+ skinparam shadowing false
+ skinparam sequenceMessageAlign center
+ skinparam responseMessageBelowArrow true
+ skinparam ParticipantPadding 22
+ actor Lecturer
+ boundary "Lecturer Availability UI\n(React)" as UI
+ control "AvailabilityController\n(Laravel API)" as C
+ control "AvailabilityService" as S
+ entity "AvailabilityRuleRepository" as RR
+ entity "AvailabilityExceptionRepository" as ER
+ entity "SlotRepository" as SR
+ entity "AppointmentRepository" as AR
+ control "NotificationService" as NS
+ database "Database" as DB
+ actor Student
+
+ == Membaca jadwal ==
+ Lecturer -> UI: Buka Availability
+ UI -> C: GET /api/lecturer/availability-rules
+ activate C
+ C -> S: getRulesAndSlots(lecturer_id)
+ activate S
+ S -> RR: findWeeklyRules(lecturer_id)
+ RR -> DB: SELECT AvailabilityRule
+ DB --> RR: weekly rules
+ RR --> S: rules
+ S -> ER: findExceptions(date range)
+ ER -> DB: SELECT AvailabilityException
+ DB --> ER: exceptions
+ ER --> S: exception list
+ S -> SR: findConcreteSlots(next 4 weeks)
+ SR -> DB: SELECT Slot
+ DB --> SR: slot list
+ SR --> S: slots
+ S --> C: rules + exceptions + slots
+ deactivate S
+ C --> UI: 200 OK
+ deactivate C
+ UI --> Lecturer: Tampilkan jadwal mingguan dan tanggal konkret
+
+ == Membuat AvailabilityRule mingguan ==
+ Lecturer -> UI: Tambah hari, jam mulai/selesai, durasi
+ UI -> C: POST /api/lecturer/availability-rules
+ activate C
+ C -> S: createWeeklyRule(payload)
+ activate S
+ S -> S: Validasi ownership, jam, durasi, dan overlap
+ alt Rule tidak valid / overlap
+   S --> C: 422 ValidationError
+   C --> UI: 422 + alasan
+   UI --> Lecturer: Tampilkan kesalahan
+ else Rule valid
+   S -> RR: saveRule(payload)
+   RR -> DB: INSERT AvailabilityRule
+   DB --> RR: rule_id
+   RR --> S: saved rule
+   S -> SR: materializeSlots(rule_id, next 4 weeks)
+   SR -> DB: INSERT concrete Slot records\n(skip dates with exceptions)
+   DB --> SR: created slots
+   SR --> S: slots generated
+   S --> C: rule + generated slots
+   C --> UI: 201 Created
+   UI --> Lecturer: Tampilkan slot untuk 4 minggu ke depan
+ end
+ deactivate S
+ deactivate C
+
+ == Menambahkan hari libur / exception ==
+ opt Lecturer memblokir tanggal atau rentang waktu
+   Lecturer -> UI: Tambahkan AvailabilityException
+   UI -> C: POST /api/lecturer/availability-exceptions
+   C -> S: createException(payload)
+   S -> ER: saveException(payload)
+   ER -> DB: INSERT AvailabilityException
+   DB --> ER: exception saved
+   S -> SR: markAffectedUnbookedSlots(blocked)
+   SR -> DB: UPDATE Slot yang belum booked
+   DB --> SR: updated slots
+   S --> C: exception created
+   C --> UI: 201 Created
+   UI --> Lecturer: Tampilkan tanggal sebagai blocked
+ end
+
+ == Menutup slot yang sudah dibooking ==
+ opt Lecturer menutup Slot yang sudah memiliki appointment
+   Lecturer -> UI: Pilih slot booked dan isi alasan pembatalan
+   UI -> C: POST /api/lecturer/slots/{id}/cancel-booking\n{reason}
+   C -> S: cancelBookedSlot(slot_id, reason)
+   S -> SR: lockSlot(slot_id)
+   SR -> DB: SELECT Slot FOR UPDATE
+   DB --> SR: slot state
+   S -> AR: findAndLockActiveAppointment(slot_id)
+   AR -> DB: SELECT Appointment FOR UPDATE
+   DB --> AR: appointment
+   alt Slot memiliki appointment aktif dan alasan tersedia
+     S -> AR: set cancelled_by_lecturer + reason
+     AR -> DB: UPDATE Appointment
+     S -> SR: set Slot blocked
+     SR -> DB: UPDATE Slot
+     S -> NS: notifyStudent(in-app + email)
+     NS -> DB: INSERT notification / queue email
+     S --> C: Slot closed; appointment cancelled
+     C --> UI: 200 OK
+     UI --> Lecturer: Tampilkan slot blocked dan pembatalan berhasil
+     NS --> Student: Pemberitahuan pembatalan + alasan
+   else Alasan kosong / slot tidak valid
+     S --> C: 422 ValidationError / 409 Conflict
+     C --> UI: Error + alasan
+     UI --> Lecturer: Minta perbaiki tindakan
+   end
+ end
+ note over UI,DB
+   Slot adalah waktu konkret (tanggal dan jam), sedangkan AvailabilityRule
+   adalah pola mingguan. AvailabilityException mengecualikan atau mengubah
+   rule pada tanggal tertentu. Slot yang sudah dibooking tidak dihapus diam-diam.
+ end note
+ @enduml
+
+==========================================================================================
+06_sequence_student_letter.puml
+==========================================================================================
+@startuml
+ title Sequence 5 - Student mengajukan surat dan Admin memproses
+ autonumber
+ skinparam shadowing false
+ skinparam sequenceMessageAlign center
+ skinparam responseMessageBelowArrow true
+ skinparam ParticipantPadding 20
+
+ actor Student
+ actor Admin
+ participant "Portal UI\nReact (Student / Admin)" as UI
+ participant "Letter API\nLaravel Controller" as API
+ participant "Letter Service" as Service
+ participant "Letter Repository\nModel" as Repo
+ database "Relational DB / Private File Storage" as DB
+
+ Student -> UI : Buka Pengajuan Surat
+ activate UI
+ UI --> Student : Tampilkan jenis surat dan form
+ Student -> UI : Pilih jenis surat dan isi data
+ UI -> API : POST /api/student/letters
+ activate API
+ API -> Service : submitLetterRequest(studentId, data)
+ activate Service
+ Service -> Service : Validasi jenis surat dan field wajib
+ Service -> Repo : createLetterRequest(data)
+ activate Repo
+ Repo -> DB : Simpan pengajuan dan referensi file bila ada
+ activate DB
+ DB --> Repo : Letter request tersimpan
+ deactivate DB
+ Repo --> Service : ID pengajuan dan status submitted
+ deactivate Repo
+ Service --> API : Request created
+ deactivate Service
+ API --> UI : 201 Created + request number
+ deactivate API
+ UI --> Student : Tampilkan nomor dan status submitted
+ deactivate UI
+
+ Admin -> UI : Buka daftar pengajuan surat
+ activate UI
+ UI -> API : GET /api/admin/letters
+ activate API
+ API -> Service : getLetterRequests(filters)
+ activate Service
+ Service -> Repo : findRequests(filters)
+ activate Repo
+ Repo -> DB : SELECT daftar pengajuan surat
+ activate DB
+ DB --> Repo : Daftar pengajuan
+ deactivate DB
+ Repo --> Service : Letter request list
+ deactivate Repo
+ Service --> API : Daftar surat
+ deactivate Service
+ API --> UI : 200 OK + daftar pengajuan
+ deactivate API
+ UI --> Admin : Tampilkan daftar pengajuan
+
+ Admin -> UI : Ubah status dan tambahkan catatan
+ UI -> API : PATCH /api/admin/letters/{id}/status
+ activate API
+ API -> Service : updateLetterStatus(id, status, note)
+ activate Service
+ Service -> Service : Validasi transisi status dan kewenangan
+ Service -> Repo : saveStatusAndNote(id, status, note)
+ activate Repo
+ Repo -> DB : UPDATE status, catatan, dan history
+ activate DB
+ DB --> Repo : Perubahan tersimpan
+ deactivate DB
+ Repo --> Service : Updated request
+ deactivate Repo
+ Service --> API : Update success
+ deactivate Service
+ API --> UI : 200 OK
+ deactivate API
+ UI --> Admin : Konfirmasi perubahan status
+ deactivate UI
+
+ Student -> UI : Buka detail status surat
+ activate UI
+ UI -> API : GET /api/student/letters/{id}
+ activate API
+ API -> Service : getOwnedRequest(studentId, id)
+ activate Service
+ Service -> Repo : findOwnedRequest(studentId, id)
+ activate Repo
+ Repo -> DB : SELECT pengajuan milik Student
+ activate DB
+ DB --> Repo : Status dan catatan terbaru
+ deactivate DB
+ Repo --> Service : Request detail
+ deactivate Repo
+ Service --> API : Detail status
+ deactivate Service
+ API --> UI : 200 OK + status and note
+ deactivate API
+ UI --> Student : Tampilkan status dan tindak lanjut
+ deactivate UI
+@enduml
+
+
+==========================================================================================
+07_sequence_admin_queue.puml
+==========================================================================================
+@startuml
+ title Sequence 6 - Admin call-next atomik berdasarkan Counter
+ autonumber
+ skinparam shadowing false
+ skinparam sequenceMessageAlign center
+ skinparam responseMessageBelowArrow true
+ skinparam ParticipantPadding 22
+ actor Admin
+ boundary "Admin Queue Management UI\n(React)" as UI
+ control "AdminQueueController\n(Laravel API)" as C
+ control "QueueService" as S
+ entity "CounterRepository" as CR
+ entity "QueueTicketRepository" as TR
+ entity "StatusHistoryRepository" as HR
+ control "NotificationService" as NS
+ database "Database" as DB
+ actor Guest
+
+ == Memilih loket aktif ==
+ Admin -> UI: Buka Queue Management
+ UI -> C: GET /api/admin/counters?active=true
+ activate C
+ C -> S: getActiveCounters()
+ activate S
+ S -> CR: listActiveCounters()
+ CR -> DB: SELECT active Counter
+ DB --> CR: counter list
+ CR --> S: counters
+ S --> C: counters
+ deactivate S
+ C --> UI: 200 OK + Counter list
+ deactivate C
+ UI --> Admin: Pilih loket yang akan digunakan
+
+ == Call-next dalam transaksi atomik ==
+ Admin -> UI: Klik Panggil Berikutnya (counter_id)
+ UI -> C: POST /api/admin/queues/call-next\n{counter_id}
+ activate C
+ C -> S: callNextTicket(counter_id)
+ activate S
+ S -> DB: BEGIN TRANSACTION
+ S -> CR: lockCounter(counter_id)
+ activate CR
+ CR -> DB: SELECT Counter FOR UPDATE
+ DB --> CR: locked Counter
+ CR --> S: Counter + service_id
+ deactivate CR
+ S -> TR: findOldestWaitingForUpdate(service_id)
+ activate TR
+ TR -> DB: SELECT oldest waiting ticket\nORDER BY created_at FOR UPDATE SKIP LOCKED
+ DB --> TR: one eligible ticket (or none)
+ TR --> S: locked ticket
+ deactivate TR
+ alt Counter nonaktif / sedang memiliki tiket aktif
+   S -> DB: ROLLBACK
+   S --> C: 409 CounterUnavailable
+   C --> UI: 409 + alasan
+   UI --> Admin: Tampilkan loket tidak dapat memanggil
+ else Tidak ada tiket waiting
+   S -> DB: ROLLBACK
+   S --> C: 404 / QueueEmpty
+   C --> UI: 200 QueueEmpty
+   UI --> Admin: Tampilkan antrean kosong
+ else Tiket ditemukan
+   S -> TR: set status=called, counter_id, called_at, recall_count=0
+   TR -> DB: UPDATE QueueTicket
+   S -> HR: record called event
+   HR -> DB: INSERT StatusHistory
+   S -> DB: COMMIT
+   S -> NS: notifyTicketCalled(ticket_code, display_number, counter)
+   activate NS
+   NS -> DB: INSERT in-app notification / queue email
+   DB --> NS: notification accepted
+   NS --> Guest: Notifikasi giliran + nomor loket
+   deactivate NS
+   S --> C: CalledTicket(ticket, counter)
+   deactivate S
+   C --> UI: 200 OK + ticket and counter
+   deactivate C
+   UI --> Admin: Tampilkan nomor yang dipanggil
+ end
+
+ == Tindakan pelayanan ==
+ opt Guest hadir
+   Admin -> UI: Klik Mulai Layani
+   UI -> C: POST /api/admin/queues/{id}/start-serving
+   C -> S: startServing(ticket_id)
+   S -> DB: UPDATE status=serving, started_at
+   DB --> S: updated ticket
+   S --> C: serving
+   C --> UI: 200 OK
+   UI --> Admin: Status serving
+   Admin -> UI: Klik Selesaikan
+   UI -> C: POST /api/admin/queues/{id}/complete
+   C -> S: completeTicket(ticket_id)
+   S -> DB: UPDATE status=completed, finished_at
+   DB --> S: completed ticket
+   S --> C: completed
+   C --> UI: 200 OK
+   UI --> Admin: Status completed
+ else Guest tidak hadir
+   note over Admin,UI
+     Setelah 3 menit tanpa check-in/presensi,
+     petugas dapat melakukan recall. Maksimal 2 kali.
+   end note
+   loop Recall selama recall_count < 2
+     Admin -> UI: Klik Panggil Ulang
+     UI -> C: POST /api/admin/queues/{id}/recall
+     C -> S: recallTicket(ticket_id)
+     S -> DB: UPDATE recall_count + called_at
+     DB --> S: recalled ticket
+     S --> C: recalled
+     C --> UI: 200 OK
+     UI --> Admin: Tampilkan panggilan ulang
+   end
+   Admin -> UI: Klik Lewati (Skip)
+   UI -> C: POST /api/admin/queues/{id}/skip
+   C -> S: skipTicket(ticket_id)
+   S -> DB: UPDATE status=skipped, finished_at
+   DB --> S: skipped ticket
+   S --> C: skipped
+   C --> UI: 200 OK
+   UI --> Admin: Status skipped
+   opt Requeue satu kali di belakang antrean
+     Admin -> UI: Pilih Masukkan Kembali ke Antrean
+     UI -> C: POST /api/admin/queues/{id}/requeue
+     C -> S: requeueSkippedTicket(ticket_id)
+     S -> DB: UPDATE status=waiting, counter_id=null,\nrequeue_count=1, created_at=queue-tail-time
+     DB --> S: requeued ticket
+     S --> C: waiting
+     C --> UI: 200 OK
+     UI --> Admin: Tiket kembali di akhir antrean
+   end
+ end
+ note over C,DB
+   Transaksi mengunci Counter dan tiket waiting. Row lock + SKIP LOCKED
+   mencegah dua petugas memperoleh tiket yang sama. Setiap Counter hanya
+   boleh memiliki satu tiket berstatus called/serving pada satu waktu.
+ end note
+ @enduml

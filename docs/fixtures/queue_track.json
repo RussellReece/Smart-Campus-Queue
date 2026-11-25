@@ -1,0 +1,13 @@
+{
+  "id": "q-1732345678",
+  "display_number": "P-013",
+  "ticket_code": "K8M3P9X2",
+  "service_id": "pmb",
+  "service_name": "Informasi PMB",
+  "location": "Pusat layanan informasi kampus",
+  "status": "called",
+  "counter_id": "CTR-1",
+  "counter_name": "Loket 1 — Informasi PMB",
+  "waiting_ahead": 0,
+  "called_at": "2026-11-23T02:25:00.000Z"
+}

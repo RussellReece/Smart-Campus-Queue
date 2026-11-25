@@ -1,0 +1,12 @@
+[
+  {
+    "id": "notif-1",
+    "recipient_id": "STU-001",
+    "channel": "in_app",
+    "type": "queue_called",
+    "message": "Nomor P-012 dipanggil ke Loket 1 — Informasi PMB.",
+    "read_at": null,
+    "delivery_status": "delivered",
+    "sent_at": "2026-11-23T02:25:00.000Z"
+  }
+]

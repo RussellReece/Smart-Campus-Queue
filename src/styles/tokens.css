@@ -1,0 +1,81 @@
+:root {
+  /* Warna dasar */
+  --color-ink: #0E1A3A;            /* teks utama, garis, papan lobi */
+  --color-ink-muted: #47526F;      /* teks sekunder (≈6,3:1 di paper) */
+  --color-paper: #EDF0F7;          /* latar halaman */
+  --color-card: #FFFFFF;           /* kartu, tiket, modal */
+  --color-sunk: #E1E6F1;           /* latar cekung, badge netral */
+  --color-line: #C9D0E2;           /* pemisah halus */
+
+  /* Aksi & layanan */
+  --color-cobalt: #2748D8;         /* aksi utama, layanan PMB */
+  --color-teal: #0B7A6F;           /* layanan Tata Usaha */
+  --color-call: #FFC72C;           /* HANYA status "dipanggil" */
+  --color-on-primary: #FFFFFF;     /* teks di atas cobalt/teal */
+
+  /* Semantic (teks) + latar */
+  --color-success: #17734F;  --color-success-bg: #E3F4EB;
+  --color-warning: #9A4A07;  --color-warning-bg: #FFEFD9;
+  --color-danger:  #C0352B;  --color-danger-bg:  #FCE6E3;
+  --color-info:    #2748D8;  --color-info-bg:    #E4EAFF;
+
+  /* Papan lobi (selalu gelap, tidak ikut tema) */
+  --board-bg: #0E1A3A;  --board-fg: #F3F5FB;  --board-muted: #9AA6C8;
+  --board-cell: #1B2A55; --board-line: #2A3760; --board-step: #0A1126;
+  --scrim-bg: rgba(10, 17, 38, 0.55);
+
+  /* Fokus */
+  --focus-ring: 3px solid var(--color-cobalt);
+  --focus-offset: 2px;
+
+  /* Tipografi */
+  --font-display: 'Archivo', 'Arial Narrow', Arial, sans-serif;
+  --font-body: 'Instrument Sans', 'Segoe UI', sans-serif;
+  --text-ticket: clamp(52px, 14vw, 76px);
+  --text-hero: clamp(34px, 8vw, 76px);
+  --text-page-title: clamp(24px, 4vw, 30px);
+  --text-card: 17px;
+  --text-body: 15px;
+  --text-label: 13px;
+  --text-meta: 12px;               /* minimum untuk teks bermakna */
+  --stretch-display: 112%;         /* font-stretch untuk angka & hero */
+  --measure: 68ch;                 /* panjang baris maksimum */
+
+  /* Spasi (kelipatan 4) */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-14: 56px;
+  --page-pad: clamp(16px, 4vw, 32px);
+  --content-max: 1080px;           /* portal; tabel lebar boleh 1280px */
+  --step-indent: 44px;
+
+  /* Bentuk */
+  --border-w: 2px;
+  --radius-sm: 4px;  --radius-md: 10px;  --radius-pill: 9999px;
+  --shadow-hard: 4px 4px 0 var(--color-ink);
+  --shadow-hard-sm: 2px 2px 0 var(--color-ink);
+  --shadow-danger: 3px 3px 0 var(--color-danger);
+  --target-min: 44px;              /* target sentuh minimum */
+
+  /* Motion */
+  --dur-instant: 100ms; --dur-fast: 160ms; --dur-base: 240ms;
+  --dur-flap: 300ms;    --dur-slow: 400ms; --dur-ticket: 600ms;
+  --dur-pulse: 1200ms;  --dur-spin: 700ms; --stagger-step: 20ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Z-index */
+  --z-header: 20; --z-bottomnav: 22; --z-popover: 25; --z-scrim: 30; --z-sheet: 31; --z-toast: 40;
+}
+
+:root[data-theme="dark"] {
+  --color-ink: #EDF0F7;  --color-ink-muted: #A6B0CB;
+  --color-paper: #0A1126; --color-card: #121C3A; --color-sunk: #0D1630; --color-line: #2A3760;
+  --color-cobalt: #7C97FF; --color-teal: #3CC4B4; --color-on-primary: #0A1126;
+  --color-success: #5FD39C; --color-success-bg: #12302A;
+  --color-warning: #FFB35C; --color-warning-bg: #35240F;
+  --color-danger: #FF8A80;  --color-danger-bg: #3A1A1A;
+  --color-info: #9DB1FF;    --color-info-bg: #1A2550;
+}
+
+/* Breakpoint (variabel CSS tidak bisa dipakai di @media; konstanta ini dipakai di CSS dan di src/constants/breakpoints.js)
+   sm: 640px · nav: 900px (burger ↔ nav horizontal) · lg: 1024px */

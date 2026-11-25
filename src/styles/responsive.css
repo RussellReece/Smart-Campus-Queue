@@ -1,0 +1,153 @@
+/* Responsive Breakpoints — Style Guide v2.1 (sm: 640px, nav: 900px, lg: 1024px) */
+
+@media (max-width: 1023px) {
+  .booking-layout { grid-template-columns: 1fr; }
+  .booking-summary { position: static; }
+  .dashboard-lower-grid,
+  .admin-dashboard-grid { grid-template-columns: 1fr; }
+}
+
+/* Tablet (640px – 1023px): Icon Rail 64px */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .portal-sidebar {
+    width: 64px;
+    flex: 0 0 64px;
+    padding: var(--space-4) var(--space-2);
+    align-items: center;
+  }
+
+  .portal-sidebar .sidebar-text {
+    display: none;
+  }
+
+  .sidebar-brand {
+    padding: 0 0 var(--space-4);
+    justify-content: center;
+  }
+
+  .sidebar-nav {
+    width: 100%;
+    justify-items: center;
+  }
+
+  .sidebar-link,
+  .sidebar-home-link,
+  .sidebar-logout-btn {
+    width: var(--target-min);
+    min-width: var(--target-min);
+    min-height: var(--target-min);
+    padding: 0;
+    justify-content: center;
+  }
+
+  .sidebar-bottom {
+    width: 100%;
+    justify-items: center;
+  }
+}
+
+/* Public Navbar Breakpoint (< 900px) */
+@media (max-width: 899px) {
+  .site-header .main-nav { display: none; }
+  .site-header .mobile-menu-toggle { display: inline-grid; place-items: center; }
+
+  .hero-grid { grid-template-columns: 1fr; }
+  .how-inner { grid-template-columns: 1fr; gap: var(--space-8); }
+  .section-heading { flex-direction: column; align-items: flex-start; gap: var(--space-4); }
+  .cta-section { flex-direction: column; align-items: flex-start; }
+  .trust-strip { flex-direction: column; align-items: flex-start; }
+
+  .login-page { grid-template-columns: 1fr; }
+  .login-aside { min-height: auto; border-right: 0; border-bottom: var(--border-w) solid var(--color-ink); }
+  .login-form-side { min-height: auto; }
+  .lobby-grid { grid-template-columns: 1fr; }
+}
+
+/* Mobile (< 640px): Topbar + Sheet + Bottom-Nav max 4 items */
+@media (max-width: 639px) {
+  .portal-shell { flex-direction: column; }
+
+  .portal-sidebar {
+    display: none;
+  }
+
+  .portal-topbar .portal-burger {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .portal-content {
+    padding-bottom: calc(var(--space-14) + var(--space-8) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .portal-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-bottomnav);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--color-card);
+    border-top: var(--border-w) solid var(--color-ink);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .bottom-nav-item {
+    min-height: var(--space-14);
+    padding: var(--space-2) var(--space-1);
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: var(--space-1);
+    font-size: var(--text-meta);
+    font-weight: 600;
+    color: var(--color-ink);
+    background: transparent;
+    border: 0;
+    text-align: center;
+  }
+
+  .bottom-nav-item:hover {
+    background: var(--color-sunk);
+  }
+
+  .bottom-nav-item.active,
+  .bottom-nav-item[aria-current="page"] {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font-weight: 700;
+  }
+
+  .page-heading { flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+  .form-grid { grid-template-columns: 1fr; margin-left: 0; }
+
+  .queue-service-options,
+  .lecturer-options,
+  .booking-date-label,
+  .slot-label,
+  .slot-grid,
+  .booking-step-card > .field-label,
+  .form-submit-row,
+  .form-error,
+  .letter-form .form-grid {
+    margin-left: 0;
+  }
+
+  .form-submit-row { flex-direction: column; align-items: stretch; }
+  .admin-queue-summary > div { border-right: 0; border-bottom: 1px solid var(--color-line); }
+  .admin-queue-summary > div:last-child { border-bottom: 0; }
+  .schedule-day { flex-direction: column; align-items: flex-start; }
+  .appointment-row { flex-direction: column; align-items: flex-start; }
+
+  .ticket-detail-grid { grid-template-columns: 1fr; gap: var(--space-3); }
+  .ticket-detail-grid > div { border-right: 0; border-bottom: 1px solid var(--color-line); padding: 0 0 var(--space-2); }
+  .ticket-detail-grid > div:last-child { border-bottom: 0; padding-bottom: 0; }
+
+  .track-stats { grid-template-columns: 1fr; gap: var(--space-3); }
+  .track-stats > div { border-right: 0; border-bottom: 1px solid var(--color-line); padding: 0 0 var(--space-3); }
+  .track-stats > div + div { padding-left: 0; border-bottom: 0; }
+
+  .track-search { flex-direction: column; }
+  .user-chip-copy { display: none; }
+}

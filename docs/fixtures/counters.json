@@ -1,0 +1,18 @@
+[
+  {
+    "id": "CTR-1",
+    "code": "L-01",
+    "name": "Loket 1 — Informasi PMB",
+    "location": "Pusat layanan informasi kampus",
+    "service_id": "pmb",
+    "is_active": true
+  },
+  {
+    "id": "CTR-2",
+    "code": "L-02",
+    "name": "Loket 2 — Tata Usaha",
+    "location": "Gedung administrasi · Lantai 1",
+    "service_id": "tu",
+    "is_active": true
+  }
+]

@@ -1,0 +1,673 @@
+openapi: 3.0.3
+info:
+  title: Smart Campus Queuing System API
+  version: 1.2.0
+  description: >
+    Kontrak API Frontend–Backend Laravel (Sanctum SPA, cookie HttpOnly).
+    Seluruh field memakai snake_case sesuai SRS v1.2 Bagian 12 & 16.
+    Endpoint bertanda [PROPOSED] bergantung pada item TBD di SRS (OQ-02, OQ-09).
+servers:
+  - url: /api
+    description: Relative API base path (VITE_API_URL)
+
+components:
+  securitySchemes:
+    sanctumCookie:
+      type: apiKey
+      in: cookie
+      name: laravel_session
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [student, lecturer, admin] }
+        status: { type: string, enum: [active, inactive] }
+    StatusHistoryItem:
+      type: object
+      required: [status, at]
+      properties:
+        status: { type: string }
+        at: { type: string, format: date-time }
+        note: { type: string }
+    ServiceItem:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        code_prefix: { type: string }
+        location: { type: string }
+        operating_hours: { type: string }
+        requirements: { type: string }
+        waiting: { type: integer }
+        open: { type: boolean }
+        quota: { type: integer }
+    Counter:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        location: { type: string }
+        service_id: { type: string }
+        is_active: { type: boolean }
+    QueueTicket:
+      type: object
+      properties:
+        id: { type: string }
+        queue_date: { type: string, format: date }
+        display_number: { type: string, example: P-012 }
+        ticket_code: { type: string, example: R4T8N1Q6 }
+        service_id: { type: string }
+        service_name: { type: string }
+        location: { type: string }
+        guest_name: { type: string }
+        contact: { type: string }
+        letter_ref: { type: string, nullable: true }
+        status: { type: string, enum: [waiting, called, serving, completed, skipped, cancelled] }
+        counter_id: { type: string, nullable: true }
+        counter_name: { type: string, nullable: true }
+        recall_count: { type: integer }
+        requeue_count: { type: integer }
+        created_at: { type: string, format: date-time }
+        called_at: { type: string, format: date-time, nullable: true }
+        started_at: { type: string, format: date-time, nullable: true }
+        finished_at: { type: string, format: date-time, nullable: true }
+        status_history:
+          type: array
+          items: { $ref: '#/components/schemas/StatusHistoryItem' }
+    QueueTrackPublic:
+      type: object
+      description: Tanpa guest_name dan contact demi privasi.
+      properties:
+        id: { type: string }
+        display_number: { type: string }
+        ticket_code: { type: string }
+        service_id: { type: string }
+        service_name: { type: string }
+        location: { type: string }
+        status: { type: string, enum: [waiting, called, serving, completed, skipped, cancelled] }
+        counter_id: { type: string, nullable: true }
+        counter_name: { type: string, nullable: true }
+        waiting_ahead: { type: integer }
+        called_at: { type: string, format: date-time, nullable: true }
+    AvailabilityRule:
+      type: object
+      properties:
+        id: { type: string }
+        lecturer_id: { type: string }
+        weekday: { type: integer, minimum: 0, maximum: 6 }
+        start_time: { type: string, example: '09:00' }
+        end_time: { type: string, example: '11:00' }
+        slot_duration_minutes: { type: integer, default: 30 }
+        valid_from: { type: string, format: date, nullable: true }
+        valid_until: { type: string, format: date, nullable: true }
+        is_active: { type: boolean }
+    AvailabilityException:
+      type: object
+      properties:
+        id: { type: string }
+        lecturer_id: { type: string }
+        availability_rule_id: { type: string, nullable: true }
+        date: { type: string, format: date }
+        start_time: { type: string, nullable: true }
+        end_time: { type: string, nullable: true }
+        exception_type: { type: string, enum: [blocked, modified] }
+        reason: { type: string }
+    Slot:
+      type: object
+      required: [id, availability_rule_id, lecturer_id, starts_at, ends_at, status, capacity]
+      properties:
+        id: { type: string }
+        availability_rule_id: { type: string }
+        lecturer_id: { type: string }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        status: { type: string, enum: [available, booked, blocked, unavailable] }
+        capacity: { type: integer, default: 1 }
+    Appointment:
+      type: object
+      properties:
+        id: { type: string }
+        student_id: { type: string }
+        lecturer_id: { type: string }
+        slot_id: { type: string }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        topic: { type: string }
+        notes: { type: string }
+        status: { type: string, enum: [confirmed, completed, cancelled_by_student, cancelled_by_lecturer] }
+        cancellation_reason: { type: string, nullable: true }
+        status_history:
+          type: array
+          items: { $ref: '#/components/schemas/StatusHistoryItem' }
+    LetterRequest:
+      type: object
+      properties:
+        id: { type: string }
+        student_id: { type: string }
+        letter_type: { type: string }
+        form_data: { type: object }
+        status: { type: string, enum: [submitted, processing, revision, ready_for_pickup, completed, rejected, cancelled_by_student] }
+        admin_note: { type: string, nullable: true }
+        resubmission_count: { type: integer }
+        created_at: { type: string, format: date-time }
+        status_history:
+          type: array
+          items: { $ref: '#/components/schemas/StatusHistoryItem' }
+    Notification:
+      type: object
+      properties:
+        id: { type: string }
+        recipient_id: { type: string }
+        channel: { type: string, enum: [in_app, email] }
+        type: { type: string }
+        message: { type: string }
+        read_at: { type: string, format: date-time, nullable: true }
+        delivery_status: { type: string, enum: [delivered, queued, failed, not_applicable] }
+        sent_at: { type: string, format: date-time, nullable: true }
+
+paths:
+  /auth/login:
+    post:
+      summary: Login pengguna (Sanctum SPA)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '422': { description: Kredensial salah }
+
+  /auth/logout:
+    post:
+      summary: Akhiri sesi Sanctum
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200': { description: Logout berhasil }
+
+  /auth/me:
+    get:
+      summary: Profil dan role pengguna aktif
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200':
+          description: Profil pengguna
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { description: Unauthenticated }
+
+  /services:
+    get:
+      summary: SEQ-1 Daftar layanan aktif publik
+      security: []
+      responses:
+        '200':
+          description: Daftar layanan
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ServiceItem' }
+
+  /queues:
+    post:
+      summary: SEQ-1 Ambil tiket antrean publik [PROPOSED OQ-02]
+      security: []
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [service_id, guest_name]
+              properties:
+                service_id: { type: string }
+                guest_name: { type: string }
+                contact: { type: string }
+                letter_ref: { type: string }
+                idempotency_key: { type: string }
+      responses:
+        '201':
+          description: Tiket dibuat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QueueTicket' }
+        '409': { description: Layanan tutup / kuota penuh }
+        '422': { description: Validasi gagal per field }
+        '429': { description: Terlalu banyak permintaan }
+
+  /queues/{ticket_code}:
+    get:
+      summary: SEQ-2 Lacak status antrean dengan ticket_code 8 karakter
+      security: []
+      parameters:
+        - in: path
+          name: ticket_code
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Status publik tanpa data pribadi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QueueTrackPublic' }
+        '404': { description: Kode tidak ditemukan atau memakai display_number }
+        '429': { description: Terlalu banyak permintaan }
+
+  /display:
+    get:
+      summary: SEQ-2 Data read-only untuk lobby display
+      security: []
+      responses:
+        '200': { description: Nomor sedang dipanggil + 4 antrean berikutnya tanpa data pribadi }
+
+  /lecturers:
+    get:
+      summary: SEQ-3 Daftar dosen untuk booking
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200': { description: Array dosen }
+
+  /lecturers/{id}/slots:
+    get:
+      summary: SEQ-3 Daftar slot konkret tersedia untuk dosen
+      security: [{ sanctumCookie: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: from
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Daftar slot available
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Slot' }
+
+  /appointments:
+    post:
+      summary: SEQ-3 Buat appointment (langsung confirmed)
+      security: [{ sanctumCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slot_id, topic]
+              properties:
+                slot_id: { type: string }
+                topic: { type: string }
+                notes: { type: string }
+      responses:
+        '201':
+          description: Appointment confirmed
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '409': { description: Slot sudah dibooking atau bentrok jadwal }
+        '422': { description: Maks 2 appointment aktif atau lead time < 2 jam }
+
+  /student/appointments:
+    get:
+      summary: SEQ-3 Daftar appointment milik Student
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200':
+          description: Array appointment Student
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Appointment' }
+
+  /appointments/{id}/cancel:
+    post:
+      summary: SEQ-3 Pembatalan appointment oleh Student (>= 2 jam sebelum mulai)
+      security: [{ sanctumCookie: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Dibatalkan dan slot dilepas }
+        '403': { description: Bukan pemilik }
+        '409': { description: Kurang dari 2 jam atau status bukan confirmed }
+
+  /lecturer/appointments:
+    get:
+      summary: SEQ-3 Daftar appointment milik Lecturer
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200':
+          description: Array appointment Lecturer
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Appointment' }
+
+  /lecturer/appointments/{id}/complete:
+    post:
+      summary: Lecturer menandai appointment selesai
+      security: [{ sanctumCookie: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Status completed }
+
+  /lecturer/appointments/{id}/cancel:
+    post:
+      summary: Lecturer membatalkan appointment dengan alasan wajib
+      security: [{ sanctumCookie: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        '200': { description: Status cancelled_by_lecturer }
+        '422': { description: Alasan wajib diisi }
+
+  /lecturer/availability-rules:
+    get:
+      summary: SEQ-4 Ambil rule, exception, dan slot konkret 4 minggu
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200': { description: Data availability }
+    post:
+      summary: SEQ-4 Tambah AvailabilityRule mingguan (tolak overlap)
+      security: [{ sanctumCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AvailabilityRule' }
+      responses:
+        '201': { description: Rule dibuat }
+        '422': { description: Jam tidak valid atau overlap }
+
+  /lecturer/availability-exceptions:
+    post:
+      summary: SEQ-4 Tambah AvailabilityException
+      security: [{ sanctumCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AvailabilityException' }
+      responses:
+        '201': { description: Exception ditambahkan }
+
+  /lecturer/slots/{id}/cancel-booking:
+    post:
+      summary: SEQ-4 Tutup slot terbooking (alasan wajib)
+      security: [{ sanctumCookie: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        '200': { description: 'Slot blocked, appointment cancelled_by_lecturer' }
+        '422': { description: 'Alasan kosong' }
+
+  /student/letters:
+    get:
+      summary: SEQ-5 Daftar surat milik Student
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200':
+          description: Array surat Student
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LetterRequest' }
+    post:
+      summary: SEQ-5 Ajukan surat keterangan aktif (tanpa attachment v1)
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '201':
+          description: Surat submitted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LetterRequest' }
+
+  /student/letters/{id}/resubmit:
+    post:
+      summary: SEQ-5 Kirim ulang surat dari status revision
+      security: [{ sanctumCookie: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: 'Status kembali submitted, resubmission_count naik' }
+
+  /student/letters/{id}/cancel:
+    post:
+      summary: SEQ-5 Batalkan surat oleh Student
+      security: [{ sanctumCookie: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Status cancelled_by_student }
+
+  /admin/letters:
+    get:
+      summary: SEQ-5 Daftar pengajuan surat untuk Admin [PROPOSED OQ-09]
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200':
+          description: Array pengajuan surat
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LetterRequest' }
+
+  /admin/letters/{id}/status:
+    patch:
+      summary: SEQ-5 Ubah status surat oleh Admin [PROPOSED OQ-09]
+      security: [{ sanctumCookie: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [processing, revision, ready_for_pickup, completed, rejected] }
+                admin_note: { type: string }
+      responses:
+        '200': { description: Status diperbarui }
+        '422': { description: Catatan wajib untuk revision/rejected }
+
+  /admin/counters:
+    get:
+      summary: SEQ-6 Daftar Counter
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200':
+          description: Daftar Counter
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Counter' }
+    post:
+      summary: SEQ-6 Tambah Counter baru
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '201': { description: Counter dibuat }
+
+  /admin/queues:
+    get:
+      summary: SEQ-6 Daftar antrean Admin
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200':
+          description: Array QueueTicket
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/QueueTicket' }
+
+  /admin/queues/call-next:
+    post:
+      summary: SEQ-6 Panggil antrean berikutnya atomik per Counter
+      security: [{ sanctumCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [counter_id]
+              properties:
+                counter_id: { type: string }
+      responses:
+        '200': { description: Tiket dipanggil }
+        '404': { description: Antrean layanan kosong }
+        '409': { description: Counter nonaktif atau masih memegang tiket aktif }
+
+  /admin/queues/{id}/recall:
+    post:
+      summary: SEQ-6 Recall tiket dipanggil (maks 2x)
+      security: [{ sanctumCookie: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Recall dicatat }
+        '422': { description: Batas recall 2x tercapai }
+
+  /admin/queues/{id}/start-serving:
+    post:
+      summary: SEQ-6 Mulai layani tiket (called -> serving)
+      security: [{ sanctumCookie: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Status serving }
+
+  /admin/queues/{id}/complete:
+    post:
+      summary: SEQ-6 Selesaikan tiket (serving -> completed)
+      security: [{ sanctumCookie: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Status completed }
+
+  /admin/queues/{id}/skip:
+    post:
+      summary: SEQ-6 Lewati tiket (called -> skipped)
+      security: [{ sanctumCookie: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Status skipped }
+
+  /admin/queues/{id}/requeue:
+    post:
+      summary: SEQ-6 Masukkan kembali tiket skipped ke akhir antrean (maks 1x)
+      security: [{ sanctumCookie: [] }]
+      parameters: [{ in: path, name: id, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Kembali waiting dengan requeue_count=1 }
+        '422': { description: Sudah pernah requeue }
+
+  /admin/appointments:
+    get:
+      summary: Admin melihat appointment lintas dosen
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200': { description: Array appointment }
+
+  /admin/users:
+    get:
+      summary: Admin mengelola daftar pengguna
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200':
+          description: Array User
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/User' }
+    post:
+      summary: Admin menambah pengguna
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '201': { description: User dibuat }
+
+  /reports/queues.csv:
+    get:
+      summary: Export CSV antrean
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200': { description: File CSV antrean }
+
+  /reports/appointments.csv:
+    get:
+      summary: Export CSV appointment
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200': { description: File CSV appointment }
+
+  /notifications:
+    get:
+      summary: Daftar notifikasi in-app
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200':
+          description: Daftar notifikasi
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Notification' }

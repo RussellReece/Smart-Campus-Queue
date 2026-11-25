@@ -1,0 +1,163 @@
+/* Forms — Papan Panggil v2.1 */
+.form-section-title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.form-step {
+  width: var(--target-min);
+  height: var(--target-min);
+  border: var(--border-w) solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  background: var(--color-sunk);
+  color: var(--color-ink);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-label);
+  flex: 0 0 auto;
+}
+
+.form-section-title h2 {
+  font-family: var(--font-display);
+  font-size: var(--text-card);
+  margin: var(--space-1) 0;
+}
+
+.form-section-title p {
+  color: var(--color-ink-muted);
+  font-size: var(--text-label);
+  margin: 0;
+}
+
+.form-section-spaced { margin-top: var(--space-2); }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0 var(--step-indent);
+}
+
+.field-wrapper,
+.field-label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-ink);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+.field-wrapper input,
+.field-wrapper select,
+.field-wrapper textarea,
+.field-label input,
+.field-label select,
+.field-label textarea,
+.input-with-icon {
+  width: 100%;
+  min-height: var(--target-min);
+  border: var(--border-w) solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+  color: var(--color-ink);
+  padding: 0 var(--space-3);
+  font-size: var(--text-body);
+  font-weight: 400;
+}
+
+.field-wrapper.is-err input,
+.field-wrapper.is-err select,
+.field-wrapper.is-err textarea {
+  border-color: var(--color-danger);
+  box-shadow: var(--shadow-danger);
+}
+
+.field-label input::placeholder,
+.field-label textarea::placeholder,
+.field-wrapper input::placeholder,
+.field-wrapper textarea::placeholder {
+  color: var(--color-ink-muted);
+}
+
+.field-label select,
+.field-wrapper select { appearance: auto; }
+
+.field-label textarea,
+.field-wrapper textarea {
+  padding: var(--space-3);
+  min-height: calc(var(--target-min) * 2);
+  resize: vertical;
+}
+
+.field-hint {
+  font-size: var(--text-meta);
+  color: var(--color-ink-muted);
+  font-weight: 400;
+  margin: var(--space-1) 0 0;
+}
+
+.field-error {
+  font-size: var(--text-meta);
+  color: var(--color-danger);
+  font-weight: 600;
+  margin: var(--space-1) 0 0;
+}
+
+.input-with-icon {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink-muted);
+  padding-left: var(--space-3);
+}
+
+.input-with-icon input {
+  border: 0;
+  min-height: var(--target-min);
+  padding: 0;
+  outline: 0;
+  width: 100%;
+  background: transparent;
+}
+
+.input-with-icon:focus-within {
+  border-color: var(--color-cobalt);
+}
+
+.form-submit-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 0 var(--step-indent);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
+}
+
+.form-submit-row > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+.form-error {
+  color: var(--color-danger);
+  margin: var(--space-3) 0 0 var(--step-indent);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+.select-control select {
+  background: var(--color-card);
+  border: var(--border-w) solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  font-size: var(--text-label);
+  padding: var(--space-2) var(--space-6) var(--space-2) var(--space-3);
+  min-height: var(--target-min);
+}

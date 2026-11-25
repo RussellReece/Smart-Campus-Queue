@@ -1,0 +1,28 @@
+{
+  "id": "q-1732345678",
+  "queue_date": "2026-11-23",
+  "display_number": "P-013",
+  "ticket_code": "K8M3P9X2",
+  "service_id": "pmb",
+  "service_name": "Informasi PMB",
+  "location": "Pusat layanan informasi kampus",
+  "guest_name": "Andi Pratama",
+  "contact": "081234567890",
+  "letter_ref": null,
+  "status": "waiting",
+  "counter_id": null,
+  "counter_name": null,
+  "recall_count": 0,
+  "requeue_count": 0,
+  "created_at": "2026-11-23T02:15:00.000Z",
+  "called_at": null,
+  "started_at": null,
+  "finished_at": null,
+  "status_history": [
+    {
+      "status": "waiting",
+      "at": "2026-11-23T02:15:00.000Z",
+      "note": "Tiket dibuat"
+    }
+  ]
+}

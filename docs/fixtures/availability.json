@@ -1,0 +1,38 @@
+{
+  "rules": [
+    {
+      "id": "rule-1",
+      "lecturer_id": "LEC-001",
+      "weekday": 1,
+      "start_time": "09:00",
+      "end_time": "11:00",
+      "slot_duration_minutes": 30,
+      "valid_from": "2026-11-01",
+      "valid_until": "2027-02-28",
+      "is_active": true
+    }
+  ],
+  "exceptions": [
+    {
+      "id": "exc-1",
+      "lecturer_id": "LEC-001",
+      "availability_rule_id": null,
+      "date": "2026-11-25",
+      "start_time": null,
+      "end_time": null,
+      "exception_type": "blocked",
+      "reason": "Rapat senat universitas"
+    }
+  ],
+  "slots": [
+    {
+      "id": "slot-101",
+      "availability_rule_id": "rule-1",
+      "lecturer_id": "LEC-001",
+      "starts_at": "2026-11-27T03:30:00.000Z",
+      "ends_at": "2026-11-27T04:00:00.000Z",
+      "status": "booked",
+      "capacity": 1
+    }
+  ]
+}

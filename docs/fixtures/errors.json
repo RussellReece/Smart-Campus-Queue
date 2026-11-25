@@ -1,0 +1,14 @@
+{
+  "401": { "message": "Sesi berakhir. Silakan masuk kembali." },
+  "403": { "message": "Anda tidak memiliki akses untuk tindakan ini." },
+  "404": { "message": "Kode tracking tidak ditemukan." },
+  "409": { "message": "Loket 1 masih memiliki tiket aktif (P-011). Selesaikan atau lewati terlebih dahulu." },
+  "419": { "message": "CSRF token mismatch." },
+  "422": {
+    "message": "Validasi gagal. Periksa kembali isian Anda.",
+    "errors": {
+      "guest_name": ["Nama lengkap wajib diisi."]
+    }
+  },
+  "429": { "message": "Terlalu banyak permintaan. Coba lagi beberapa saat." }
+}

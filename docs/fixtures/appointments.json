@@ -1,0 +1,21 @@
+[
+  {
+    "id": "AP-1042",
+    "student_id": "STU-001",
+    "lecturer_id": "LEC-001",
+    "slot_id": "slot-101",
+    "starts_at": "2026-11-27T03:30:00.000Z",
+    "ends_at": "2026-11-27T04:00:00.000Z",
+    "topic": "Perencanaan mata kuliah",
+    "notes": "Bimbingan KRS semester genap",
+    "status": "confirmed",
+    "cancellation_reason": null,
+    "status_history": [
+      {
+        "status": "confirmed",
+        "at": "2026-11-20T09:00:00.000Z",
+        "note": "Booking dibuat (confirmed)"
+      }
+    ]
+  }
+]
