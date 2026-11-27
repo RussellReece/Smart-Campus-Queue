@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import BoardPanggil from '../../components/ui/BoardPanggil.jsx'
 import usePolling from '../../hooks/usePolling.js'
 import { getQueues } from '../../services/queueService.js'
@@ -50,7 +51,6 @@ export default function LobbyDisplay() {
     })),
   ]
 
-  // Check if any active call number changed to trigger 300ms digit roll
   let changedIdx = highlightIndex
   boardItems.forEach((item, idx) => {
     const prev = prevNumbersRef.current[item.loket]
@@ -70,6 +70,9 @@ export default function LobbyDisplay() {
 
   return (
     <main className="lobby-display lobby-board-full">
+      <Link className="skip-link" to="/">
+        Kembali ke beranda
+      </Link>
       <header className="lobby-header">
         <div>
           <span className="lobby-eyebrow">PAPAN PANGGIL LOBI · SMART CAMPUS</span>

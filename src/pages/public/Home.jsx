@@ -30,7 +30,11 @@ export default function Home() {
   const services = state.services
   const openServices = services.filter((s) => s.open)
   const totalWaiting = openServices.reduce((sum, s) => sum + (Number(s.waiting) || 0), 0)
+  // Blok pratinjau hero menampilkan layanan buka pertama (urutan kanonik: Informasi PMB lalu Tata Usaha), atau layanan pertama jika semua tutup
   const featured = openServices[0] || services[0] || null
+  // Hanya layanan antrean publik v1 (PMB & TU) atau seluruh layanan aktif dari getActiveServices()
+  const primaryPublicServices = services.filter((s) => s.id === 'pmb' || s.id === 'tu')
+  const displayedServices = primaryPublicServices.length >= 2 ? primaryPublicServices : services
 
   return (
     <>
@@ -143,82 +147,67 @@ export default function Home() {
             description={state.error}
             onRetry={handleRetry}
           />
-        ) : services.length === 0 ? (
+        ) : displayedServices.length === 0 ? (
           <EmptyState
             illustration={<LoketIllustration />}
             title="Belum ada layanan aktif"
             description="Saat ini belum ada layanan loket yang terdaftar."
           />
         ) : (
-          <div className="services-bento">
-            <article className="service-featured-block">
-              <div className="service-featured-head">
-                <span className="eyebrow">
-                  {featured.open ? `BUKA · ${featured.hours || ''}` : 'TUTUP'}
-                </span>
-                <h3>{featured.name}</h3>
-                <p>{featured.location}</p>
-              </div>
-              {featured.requirements && (
-                <p className="service-req-note">
-                  <strong>Persyaratan:</strong> {featured.requirements}
-                </p>
-              )}
-              <div className="service-featured-stats">
-                <div>
-                  <span>Antrean menunggu</span>
-                  <strong className="tabular-nums">{featured.waiting} orang</strong>
+          <div className="services-pair-grid">
+            {displayedServices.map((service) => (
+              <article className="service-featured-block" key={service.id}>
+                <div className="service-featured-head">
+                  <span className="eyebrow">
+                    {service.open ? `BUKA · ${service.hours || ''}` : 'TUTUP'}
+                  </span>
+                  <h3>{service.name}</h3>
+                  <p>{service.location}</p>
                 </div>
-                {featured.wait && (
-                  <div>
-                    <span>Perkiraan tunggu</span>
-                    <strong className="tabular-nums">{featured.wait}</strong>
-                  </div>
+                {service.requirements && (
+                  <p className="service-req-note">
+                    <strong>Persyaratan:</strong> {service.requirements}
+                  </p>
                 )}
-              </div>
-              <div className="service-card-footer">
-                <span className={featured.open ? '' : 'closed-status'}>
-                  <i aria-hidden="true" />{' '}
-                  {featured.open
-                    ? `${featured.name}: buka, ${featured.waiting} menunggu`
-                    : `${featured.name}: tutup`}
-                </span>
-                <Link
-                  className="button button-outline button-sm"
-                  to={`/queue?service=${featured.id}`}
-                >
-                  Pilih layanan <ArrowUpRight size={15} />
-                </Link>
-              </div>
-            </article>
-
-            <div className="service-side-list">
-              {services.slice(1).map((service) => (
-                <article className="service-row-card" key={service.id}>
-                  <div className="service-row-main">
-                    <span className="service-kicker">
-                      {service.open ? `BUKA · ${service.hours || ''}` : 'TUTUP'}
-                    </span>
-                    <h3>{service.name}</h3>
-                    <p>{service.location}</p>
+                <div className="service-featured-stats">
+                  <div>
+                    <span>Antrean menunggu</span>
+                    <strong className="tabular-nums">{service.waiting} orang</strong>
                   </div>
-                  <div className="service-card-footer">
-                    <span className={service.open ? '' : 'closed-status'}>
-                      <i aria-hidden="true" />{' '}
-                      {service.open
-                        ? `${service.waiting} menunggu${service.wait ? ` · ${service.wait}` : ''}`
-                        : 'Loket tutup'}
-                    </span>
+                  {service.wait && (
+                    <div>
+                      <span>Perkiraan tunggu</span>
+                      <strong className="tabular-nums">{service.wait}</strong>
+                    </div>
+                  )}
+                </div>
+                <div className="service-card-footer">
+                  <span className={service.open ? '' : 'closed-status'}>
+                    <i aria-hidden="true" />{' '}
+                    {service.open
+                      ? `${service.name}: buka, ${service.waiting} menunggu`
+                      : `${service.name}: sedang tutup`}
+                  </span>
+                  {service.open ? (
                     <Link
+                      className="button button-outline button-sm"
                       to={`/queue?service=${service.id}`}
-                      aria-label={`Ambil antrean ${service.name}`}
                     >
-                      <ArrowUpRight size={16} />
+                      Ambil antrean <ArrowUpRight size={15} />
                     </Link>
-                  </div>
-                </article>
-              ))}
-            </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="button button-outline button-sm"
+                      disabled
+                      aria-disabled="true"
+                    >
+                      Loket tutup (di luar jam layanan)
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
           </div>
         )}
       </section>

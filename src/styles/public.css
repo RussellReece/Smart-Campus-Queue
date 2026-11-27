@@ -344,6 +344,15 @@
   font-size: var(--text-body);
 }
 
+.services-pair-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-5);
+  align-items: stretch;
+}
+
+.services-pair-grid > * { min-width: 0; }
+
 .services-bento {
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
@@ -388,7 +397,7 @@
 
 .service-featured-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: var(--space-3);
   padding: var(--space-3);
   background: var(--color-paper);
@@ -801,8 +810,8 @@
 /* Lobby Display (/display) */
 .lobby-display {
   min-height: 100vh;
-  max-height: 100vh;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: var(--board-bg);
   color: var(--board-fg);
   padding: var(--page-pad);
