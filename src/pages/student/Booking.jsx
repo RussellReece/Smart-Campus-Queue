@@ -10,7 +10,7 @@ import LoadingState from '../../components/ui/LoadingState.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import SlotChip from '../../components/ui/SlotChip.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
-import TicketCard from '../../components/ui/TicketCard.jsx'
+import AppointmentCard from '../../components/ui/AppointmentCard.jsx'
 import { lecturers } from '../../mocks/lecturerData.js'
 import { createAppointment } from '../../services/appointmentService.js'
 import { getAvailableSlots, getLecturerAvailability } from '../../services/availabilityService.js'
@@ -115,15 +115,13 @@ export default function Booking() {
             <Check size={16} /> Appointment <strong>{confirmed.id}</strong> langsung{' '}
             <StatusBadge status={confirmed.status} /> untuk {confirmed.date} pukul {confirmed.time}.
           </div>
-          <TicketCard
-            displayNumber={confirmed.time}
-            ticketCode={confirmed.id}
-            serviceId="pmb"
-            serviceName={`Bimbingan · ${confirmed.lecturer_name}`}
-            location={confirmed.topic}
+          <AppointmentCard
+            appointmentId={confirmed.id}
+            date={confirmed.date}
+            time={confirmed.time}
+            lecturerName={confirmed.lecturer_name}
+            topic={confirmed.topic}
             status={confirmed.status}
-            loket={confirmed.date}
-            dateLabel={`${confirmed.date} · ${confirmed.time} WIB`}
           />
         </div>
       )}

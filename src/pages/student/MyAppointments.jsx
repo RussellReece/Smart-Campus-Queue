@@ -10,7 +10,7 @@ import LoadingState from '../../components/ui/LoadingState.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
-import TicketCard from '../../components/ui/TicketCard.jsx'
+import AppointmentCard from '../../components/ui/AppointmentCard.jsx'
 import {
   cancelAppointmentByStudent,
   getAppointments,
@@ -89,16 +89,14 @@ export default function MyAppointments() {
       )}
 
       {activeConfirmed && (
-        <section className="active-appt-ticket-section" aria-label="Tiket appointment aktif">
-          <TicketCard
-            displayNumber={activeConfirmed.time}
-            ticketCode={activeConfirmed.id}
-            serviceId="pmb"
-            serviceName={`Bimbingan · ${activeConfirmed.lecturer_name}`}
-            location={activeConfirmed.topic}
+        <section className="active-appt-ticket-section" aria-label="Appointment aktif">
+          <AppointmentCard
+            appointmentId={activeConfirmed.id}
+            date={activeConfirmed.date}
+            time={activeConfirmed.time}
+            lecturerName={activeConfirmed.lecturer_name}
+            topic={activeConfirmed.topic}
             status={activeConfirmed.status}
-            loket={activeConfirmed.date}
-            dateLabel={`${activeConfirmed.date} · ${activeConfirmed.time} WIB`}
           />
         </section>
       )}

@@ -129,6 +129,55 @@
 
 .sc-card { padding: var(--space-5); }
 
+/* AppointmentCard v2.1 (Tanpa ticket_code / Kode Lacak) */
+.appointment-card {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.appointment-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.appointment-card-main {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.appointment-card-time {
+  font-size: var(--text-page-title);
+  color: var(--color-ink);
+  line-height: 1;
+}
+
+.appointment-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  flex: 1;
+}
+
+.appointment-card-meta > div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.appointment-card-id {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--text-card);
+  letter-spacing: 0.04em;
+}
+
 /* TicketCard v2.1 (Takik kiri-kanan + clip-path reveal) */
 .ticket-card {
   --tk-c: var(--color-cobalt);
