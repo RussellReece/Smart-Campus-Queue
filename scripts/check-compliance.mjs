@@ -34,7 +34,6 @@ const NAMED_PX_ALLOWLIST = [
   { file: 'components.css', pattern: /width:\s*min\(320px,\s*88vw\)/ },
   { file: 'components.css', pattern: /min-width:\s*220px/ },
   { file: 'components.css', pattern: /width:\s*min\(520px,\s*100%\)/ },
-  { file: 'public.css', pattern: /minmax\(min\(100%,\s*140px\),\s*1fr\)/ },
   { file: 'public.css', pattern: /minmax\(min\(100%,\s*280px\),\s*1fr\)/ },
   { file: 'public.css', pattern: /width:\s*min\(760px,\s*100%\)/ },
   { file: 'public.css', pattern: /width:\s*min\(640px,\s*100%\)/ },
@@ -156,6 +155,7 @@ for (const file of codeFiles) {
 
 console.log('=== SMART CAMPUS FRONTEND COMPLIANCE CHECK ===')
 console.log(`Checked ${codeFiles.length} source files (${cssFiles.length} CSS, ${uiFiles.length} UI components/pages)`)
+console.log(`Named px allowlist entries: ${NAMED_PX_ALLOWLIST.length}`)
 console.log(`Defined CSS custom properties: ${definedTokens.size}`)
 console.log(`Referenced var(--*) tokens: ${usedTokens.size}`)
 
