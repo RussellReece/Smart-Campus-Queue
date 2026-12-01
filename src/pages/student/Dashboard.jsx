@@ -1,37 +1,241 @@
-import { ArrowRight, CalendarDays, Clock3, FileText, Plus, Sparkles } from 'lucide-react'
+import { ArrowRight, Bell, CalendarDays, FileText, Plus } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
+import {
+  KalenderIllustration,
+  SuratIllustration,
+} from '../../assets/illustrations/Illustrations.jsx'
+import AppointmentCard from '../../components/ui/AppointmentCard.jsx'
+import Card from '../../components/ui/Card.jsx'
+import EmptyState from '../../components/ui/EmptyState.jsx'
+import ErrorState from '../../components/ui/ErrorState.jsx'
+import LoadingState from '../../components/ui/LoadingState.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
-import { appointments } from '../../mocks/appointmentData.js'
-import { daysUntilDate, formatDateParts, formatReadableToday } from '../../utils/clock.js'
+import { getAppointments } from '../../services/appointmentService.js'
+import { getLetters } from '../../services/letterService.js'
+import { getNotifications } from '../../services/notificationService.js'
+import { formatReadableToday, formatTimeShort } from '../../utils/clock.js'
 
-const TODAY_LABEL = formatReadableToday('id-ID').toUpperCase()
+function loadStudentSummary() {
+  const appointments = getAppointments()
+  const letters = getLetters()
+  const notifications = getNotifications()
+  return { appointments, letters, notifications }
+}
 
 export default function Dashboard() {
-  const nextAppointment = appointments[0]
-  const today = TODAY_LABEL
-  const daysUntil = daysUntilDate(nextAppointment.date)
-  const dateParts = formatDateParts(nextAppointment.date, 'id-ID')
+  const [state, setState] = useState(() => {
+    try {
+      const data = loadStudentSummary()
+      return { loading: false, error: '', ...data }
+    } catch {
+      return {
+        loading: false,
+        error: 'Gagal memuat ringkasan data portal mahasiswa.',
+        appointments: [],
+        letters: [],
+        notifications: [],
+      }
+    }
+  })
+
+  function handleRetry() {
+    setState((s) => ({ ...s, loading: true, error: '' }))
+    try {
+      const data = loadStudentSummary()
+      setState({ loading: false, error: '', ...data })
+    } catch {
+      setState((s) => ({
+        ...s,
+        loading: false,
+        error: 'Gagal memuat ringkasan data portal mahasiswa.',
+      }))
+    }
+  }
+
+  const today = formatReadableToday('id-ID').toUpperCase()
+  const activeAppointments = state.appointments
+    .filter((a) => a.status === 'confirmed')
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
+  const nextAppointment = activeAppointments[0] || null
+
+  const sortedLetters = [...state.letters].sort((a, b) =>
+    String(b.created_at || '').localeCompare(String(a.created_at || '')),
+  )
+  const latestLetter = sortedLetters[0] || null
+
+  const unreadNotifications = state.notifications.filter((n) => !n.read_at && !n.read)
+  const latestUnread = unreadNotifications[0] || null
 
   return (
     <>
-      <PageHeader eyebrow={today} title="Selamat pagi, Andi." description="Berikut ringkasan aktivitas kampusmu hari ini." action={<Link className="button button-primary" to="/student/booking"><Plus size={17} /> Book a meeting</Link>} />
-      <section className="welcome-banner"><div className="welcome-copy"><span><Sparkles size={14} /> PORTAL MAHASISWA</span><h2>Ringkasan jadwal hari ini.</h2><p>Pantau jadwal bimbingan dan status pengajuan surat Anda.</p><Link to="/student/booking">Jadwalkan bimbingan <ArrowRight size={15} /></Link></div></section>
-      <div className="dashboard-stats">
-        <article className="stat-card"><span className="stat-label">APPOINTMENT MENDATANG</span><strong>02</strong><small>{daysUntil === 0 ? 'Jadwal hari ini' : `${daysUntil} hari lagi`}</small></article>
-        <article className="stat-card"><span className="stat-label">RIWAYAT SELESAI</span><strong>04</strong><small>Semester berjalan</small></article>
-        <article className="stat-card"><span className="stat-label">PENGAJUAN SURAT</span><strong>01</strong><small>1 surat sedang diproses</small></article>
-      </div>
-      <div className="dashboard-lower-grid">
-        <section className="content-card next-appointment-card">
-          <div className="card-heading"><div><span className="eyebrow">COMING UP NEXT</span><h2>Your next appointment</h2></div><Link className="card-arrow-link" to="/student/appointments">See all <ArrowRight size={14} /></Link></div>
-          <div className="appointment-feature"><div className="date-tile"><span>{dateParts.month}</span><strong>{dateParts.day}</strong><small>{dateParts.weekday}</small></div><div className="appointment-feature-copy"><h3>{nextAppointment.subject}</h3><span>{nextAppointment.person} · {nextAppointment.type}</span><div className="appointment-time"><Clock3 size={14} /> {nextAppointment.time} <span>·</span> In person</div></div><StatusBadge>{nextAppointment.status}</StatusBadge></div>
-        </section>
-        <section className="content-card quick-actions-card">
-          <div className="card-heading"><div><span className="eyebrow">GET AHEAD</span><h2>Quick actions</h2></div></div>
-          <div className="quick-action-list"><Link to="/student/booking"><span className="quick-action-icon"><CalendarDays size={17} /></span><span><strong>Book an appointment</strong><small>Find time with a lecturer</small></span><ArrowRight size={15} /></Link><Link to="/student/letters"><span className="quick-action-icon quick-action-green"><FileText size={17} /></span><span><strong>Request a letter</strong><small>Enrollment, transcripts & more</small></span><ArrowRight size={15} /></Link></div>
-        </section>
-      </div>
+      <PageHeader
+        eyebrow={today}
+        title="Ringkasan Portal Mahasiswa"
+        description="Pantau jadwal bimbingan aktif, status surat terakhir, dan notifikasi Anda."
+        action={
+          <Link className="button button-primary" to="/student/booking">
+            <Plus size={17} /> Booking dosen
+          </Link>
+        }
+      />
+
+      {state.loading ? (
+        <Card className="content-card">
+          <LoadingState lines={4} />
+        </Card>
+      ) : state.error ? (
+        <Card className="content-card">
+          <ErrorState
+            illustration={<KalenderIllustration />}
+            title="Gagal memuat dashboard mahasiswa"
+            description={state.error}
+            onRetry={handleRetry}
+          />
+        </Card>
+      ) : (
+        <div className="portal-sections-stack">
+          <section className="content-card" aria-label="Appointment aktif berikutnya">
+            <div className="card-heading">
+              <div>
+                <span className="eyebrow">JADWAL BIMBINGAN AKTIF</span>
+                <h2>Appointment Berikutnya</h2>
+              </div>
+              <Link className="card-arrow-link" to="/student/appointments">
+                Lihat semua ({state.appointments.length}) <ArrowRight size={14} />
+              </Link>
+            </div>
+
+            <div className="portal-card-body">
+              {nextAppointment ? (
+                <AppointmentCard
+                  appointmentId={nextAppointment.id}
+                  date={nextAppointment.date}
+                  time={nextAppointment.time}
+                  lecturerName={nextAppointment.lecturer_name}
+                  topic={nextAppointment.topic}
+                  status={nextAppointment.status}
+                >
+                  <div className="card-inline-actions">
+                    <Link className="button button-outline button-sm" to="/student/appointments">
+                      Kelola appointment <ArrowRight size={14} />
+                    </Link>
+                  </div>
+                </AppointmentCard>
+              ) : (
+                <EmptyState
+                  illustration={<KalenderIllustration />}
+                  title="Belum ada appointment aktif"
+                  description="Anda belum memiliki jadwal konsultasi dosen yang terkonfirmasi."
+                  action={
+                    <Link className="button button-outline" to="/student/booking">
+                      <CalendarDays size={16} /> Booking dosen
+                    </Link>
+                  }
+                />
+              )}
+            </div>
+          </section>
+
+          <div className="dashboard-lower-grid">
+            <section className="content-card" aria-label="Status surat terakhir">
+              <div className="card-heading">
+                <div>
+                  <span className="eyebrow">LAYANAN SURAT</span>
+                  <h2>Status Surat Terakhir</h2>
+                </div>
+                <Link className="card-arrow-link" to="/student/letters">
+                  Lihat riwayat <ArrowRight size={14} />
+                </Link>
+              </div>
+
+              <div className="portal-card-body">
+                {latestLetter ? (
+                  <div className="summary-block-box">
+                    <div className="summary-block-head">
+                      <strong>
+                        {latestLetter.type} ({latestLetter.id})
+                      </strong>
+                      <StatusBadge status={latestLetter.status} />
+                    </div>
+                    <p className="summary-block-copy">{latestLetter.purpose}</p>
+                    {latestLetter.note && (
+                      <p className="summary-block-note">Catatan Admin: {latestLetter.note}</p>
+                    )}
+                    <div className="card-inline-actions">
+                      <Link className="button button-outline button-sm" to="/student/letters">
+                        Buka halaman surat <ArrowRight size={14} />
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <EmptyState
+                    illustration={<SuratIllustration />}
+                    title="Belum ada pengajuan surat"
+                    description="Ajukan surat keterangan aktif kuliah atau dokumen akademik lainnya."
+                    action={
+                      <Link className="button button-outline" to="/student/letters">
+                        <FileText size={16} /> Ajukan surat
+                      </Link>
+                    }
+                  />
+                )}
+              </div>
+            </section>
+
+            <section className="content-card" aria-label="Notifikasi belum dibaca">
+              <div className="card-heading">
+                <div>
+                  <span className="eyebrow">NOTIFIKASI IN-APP</span>
+                  <h2>Notifikasi Belum Dibaca</h2>
+                </div>
+                <span className="tabular-nums notif-count-pill">
+                  <Bell size={14} aria-hidden="true" /> {unreadNotifications.length}
+                </span>
+              </div>
+
+              <div className="portal-card-body">
+                {latestUnread ? (
+                  <div className="summary-block-box">
+                    <div className="summary-block-head">
+                      <strong>{latestUnread.title}</strong>
+                      <span className="tabular-nums summary-block-time">
+                        {formatTimeShort(latestUnread.created_at)}
+                      </span>
+                    </div>
+                    <p className="summary-block-copy">{latestUnread.message}</p>
+                    <div className="card-inline-actions">
+                      <Link className="button button-outline button-sm" to="/student/appointments">
+                        Lihat appointment
+                      </Link>
+                      <Link className="button button-outline button-sm" to="/student/letters">
+                        Lihat surat
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="summary-block-box">
+                    <strong>Semua notifikasi sudah dibaca</strong>
+                    <p className="summary-block-copy">
+                      Pemberitahuan pemanggilan tiket, perubahan surat, dan jadwal bimbingan akan
+                      tampil di sini.
+                    </p>
+                    <div className="card-inline-actions">
+                      <Link className="button button-outline button-sm" to="/queue">
+                        Ambil antrean
+                      </Link>
+                      <Link className="button button-outline button-sm" to="/student/booking">
+                        Booking dosen
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
     </>
   )
 }
