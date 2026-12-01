@@ -5,6 +5,7 @@ export default function AppointmentCard({
   date,
   time,
   lecturerName,
+  personLabel = 'DOSEN PEMBIMBING',
   topic,
   status = 'confirmed',
   children,
@@ -24,7 +25,7 @@ export default function AppointmentCard({
             <strong className="appointment-card-id">{appointmentId}</strong>
           </div>
           <div>
-            <span className="eyebrow">DOSEN PEMBIMBING</span>
+            <span className="eyebrow">{personLabel}</span>
             <strong>{lecturerName}</strong>
           </div>
           {topic && (
