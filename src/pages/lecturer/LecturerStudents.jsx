@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Eye, Mail } from 'lucide-react'
+import { KalenderIllustration } from '../../assets/illustrations/Illustrations.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import DataTable from '../../components/ui/DataTable.jsx'
@@ -16,10 +17,10 @@ const studentsData = [
     program: 'Informatika',
     semester: 5,
     email: 'andi.pratama@smartcampus.test',
-    status: 'Aktif',
+    status: 'confirmed',
     history: [
-      { id: 'AP-201', date: '18 Nov 2026', topic: 'Perencanaan mata kuliah', status: 'Confirmed' },
-      { id: 'AP-180', date: '02 Nov 2026', topic: 'Evaluasi UTS', status: 'Completed' },
+      { id: 'AP-201', date: '18 Nov 2026', topic: 'Perencanaan mata kuliah', status: 'confirmed' },
+      { id: 'AP-180', date: '02 Nov 2026', topic: 'Evaluasi UTS', status: 'completed' },
     ],
   },
   {
@@ -29,10 +30,10 @@ const studentsData = [
     program: 'Sistem Informasi',
     semester: 7,
     email: 'siti.rahma@smartcampus.test',
-    status: 'Aktif',
+    status: 'confirmed',
     history: [
-      { id: 'AP-202', date: '18 Nov 2026', topic: 'Konsultasi bab 3 tugas akhir', status: 'Pending' },
-      { id: 'AP-175', date: '28 Okt 2026', topic: 'Pengajuan judul skripsi', status: 'Completed' },
+      { id: 'AP-202', date: '18 Nov 2026', topic: 'Konsultasi bab 3 tugas akhir', status: 'confirmed' },
+      { id: 'AP-175', date: '28 Okt 2026', topic: 'Pengajuan judul skripsi', status: 'completed' },
     ],
   },
   {
@@ -42,9 +43,9 @@ const studentsData = [
     program: 'Informatika',
     semester: 5,
     email: 'bima.wijaya@smartcampus.test',
-    status: 'Aktif',
+    status: 'confirmed',
     history: [
-      { id: 'AP-203', date: '19 Nov 2026', topic: 'Review proposal proyek perangkat lunak', status: 'Pending' },
+      { id: 'AP-203', date: '19 Nov 2026', topic: 'Review proposal proyek perangkat lunak', status: 'confirmed' },
     ],
   },
   {
@@ -54,16 +55,24 @@ const studentsData = [
     program: 'Informatika',
     semester: 9,
     email: 'nadia.kusuma@smartcampus.test',
-    status: 'Aktif',
+    status: 'completed',
     history: [
-      { id: 'AP-204', date: '14 Nov 2026', topic: 'Persiapan sidang skripsi', status: 'Completed' },
+      { id: 'AP-204', date: '14 Nov 2026', topic: 'Persiapan sidang skripsi', status: 'completed' },
     ],
   },
 ]
 
 export default function LecturerStudents() {
+  const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const [search, setSearch] = useState('')
   const [selectedStudent, setSelectedStudent] = useState(null)
+
+  function handleRetry() {
+    setLoading(true)
+    setLoadError('')
+    setLoading(false)
+  }
 
   const filtered = studentsData.filter((s) => {
     const q = search.trim().toLowerCase()
@@ -89,36 +98,38 @@ export default function LecturerStudents() {
     {
       key: 'program',
       label: 'Program Studi',
-      render: (row) => (
-        <div>
-          <span>{row.program}</span>
-          <span className="table-subtext">Semester {row.semester}</span>
-        </div>
-      ),
+      render: (row) => row.program,
+    },
+    {
+      key: 'semester',
+      label: 'Semester',
+      numeric: true,
+    },
+    {
+      key: 'sessions',
+      label: 'Total Sesi',
+      numeric: true,
+      render: (row) => row.history.length,
     },
     {
       key: 'email',
       label: 'Kontak',
       render: (row) => (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Mail size={13} /> {row.email}
+        <span className="inline-contact-cell">
+          <Mail size={13} aria-hidden="true" /> {row.email}
         </span>
       ),
     },
     {
       key: 'status',
-      label: 'Status',
+      label: 'Status Terakhir',
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
       key: 'actions',
       label: 'Riwayat',
       render: (row) => (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => setSelectedStudent(row)}
-        >
+        <Button size="sm" variant="outline" onClick={() => setSelectedStudent(row)}>
           <Eye size={14} /> Detail ({row.history.length})
         </Button>
       ),
@@ -149,13 +160,20 @@ export default function LecturerStudents() {
           </div>
         </div>
         <DataTable
+          ariaLabel="Tabel mahasiswa bimbingan, dapat digeser horizontal"
           columns={columns}
           data={filtered}
+          loading={loading}
+          error={loadError}
+          onRetry={handleRetry}
+          emptyIllustration={<KalenderIllustration />}
           emptyTitle="Mahasiswa tidak ditemukan"
           emptyDescription="Coba ubah kata kunci pencarian Anda."
           footer={
             <>
-              <span>Menampilkan {filtered.length} dari {studentsData.length} mahasiswa</span>
+              <span>
+                Menampilkan {filtered.length} dari {studentsData.length} mahasiswa
+              </span>
               <span>Semester Ganjil 2026/2027</span>
             </>
           }
@@ -168,28 +186,17 @@ export default function LecturerStudents() {
         title={selectedStudent ? `Riwayat Bimbingan — ${selectedStudent.name}` : ''}
       >
         {selectedStudent && (
-          <div style={{ display: 'grid', gap: 'var(--space-4)' }}>
-            <div style={{ fontSize: 'var(--text-label)', color: 'var(--color-ink-muted)' }}>
-              NIM {selectedStudent.nim} • {selectedStudent.program} (Semester {selectedStudent.semester})
+          <div className="modal-form-stack">
+            <div className="modal-meta-copy">
+              NIM {selectedStudent.nim} · {selectedStudent.program} (Semester{' '}
+              {selectedStudent.semester})
             </div>
-            <div style={{ display: 'grid', gap: 'var(--space-3)' }}>
+            <div className="history-modal-list">
               {selectedStudent.history.map((item) => (
-                <div
-                  key={item.id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: 'var(--space-3)',
-                    border: 'var(--border-w) solid var(--color-line)',
-                    borderRadius: 'var(--radius-sm)',
-                  }}
-                >
+                <div key={item.id} className="history-modal-item">
                   <div>
-                    <strong style={{ display: 'block', fontSize: 'var(--text-label)' }}>{item.topic}</strong>
-                    <span style={{ fontSize: 'var(--text-meta)', color: 'var(--color-ink-muted)' }}>
-                      {item.date}
-                    </span>
+                    <strong>{item.topic}</strong>
+                    <div className="history-modal-note">{item.date}</div>
                   </div>
                   <StatusBadge status={item.status} />
                 </div>
