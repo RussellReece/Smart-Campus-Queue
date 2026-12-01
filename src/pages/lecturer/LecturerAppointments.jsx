@@ -1,19 +1,20 @@
 import { useState } from 'react'
-import { CalendarDays, Check, Clock3, UserRound } from 'lucide-react'
+import { Check } from 'lucide-react'
+import { KalenderIllustration } from '../../assets/illustrations/Illustrations.jsx'
+import AppointmentCard from '../../components/ui/AppointmentCard.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
-import Input from '../../components/ui/Input.jsx'
+import ErrorState from '../../components/ui/ErrorState.jsx'
+import Field from '../../components/ui/Field.jsx'
+import LoadingState from '../../components/ui/LoadingState.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import SearchInput from '../../components/ui/SearchInput.jsx'
-import StatusBadge from '../../components/ui/StatusBadge.jsx'
-import Textarea from '../../components/ui/Textarea.jsx'
 import {
   cancelAppointmentByLecturer,
   completeAppointment,
   getAppointments,
-  rescheduleAppointment,
 } from '../../services/appointmentService.js'
 
 const filters = [
@@ -25,23 +26,42 @@ const filters = [
 ]
 
 export default function LecturerAppointments() {
-  const [appointments, setAppointments] = useState(() => getAppointments())
+  const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [appointments, setAppointments] = useState(() => {
+    try {
+      return getAppointments()
+    } catch {
+      return []
+    }
+  })
   const [activeFilter, setActiveFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
+  const [actionError, setActionError] = useState('')
   const [cancelTarget, setCancelTarget] = useState(null)
   const [cancelReason, setCancelReason] = useState('')
   const [cancelError, setCancelError] = useState('')
-  const [rescheduleTarget, setRescheduleTarget] = useState(null)
-  const [newDate, setNewDate] = useState('')
-  const [newTime, setNewTime] = useState('')
 
   function reload() {
-    setAppointments(getAppointments())
+    setLoading(true)
+    setLoadError('')
+    try {
+      setAppointments(getAppointments())
+    } catch {
+      setLoadError('Gagal memuat daftar appointment mahasiswa.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   function handleComplete(item) {
-    completeAppointment(item.id)
+    setActionError('')
+    const res = completeAppointment(item.id)
+    if (res && !res.ok) {
+      setActionError(res.message || 'Gagal menyelesaikan appointment.')
+      return
+    }
     reload()
     setNotice(`Bimbingan dengan ${item.student_name} ditandai selesai.`)
   }
@@ -68,23 +88,6 @@ export default function LecturerAppointments() {
     setCancelTarget(null)
   }
 
-  function openReschedule(item) {
-    setRescheduleTarget(item)
-    setNewDate(item.date)
-    setNewTime(item.time)
-  }
-
-  function handleReschedule(e) {
-    e.preventDefault()
-    if (!rescheduleTarget) return
-    rescheduleAppointment(rescheduleTarget.id, newDate, newTime)
-    reload()
-    setNotice(
-      `Jadwal ${rescheduleTarget.student_name} dipindahkan ke ${newDate} pukul ${newTime} (dicatat di riwayat).`
-    )
-    setRescheduleTarget(null)
-  }
-
   const filtered = appointments.filter((item) => {
     const matchesStatus = activeFilter === 'all' || item.status === activeFilter
     const q = search.trim().toLowerCase()
@@ -101,7 +104,7 @@ export default function LecturerAppointments() {
       <PageHeader
         eyebrow="JADWAL BIMBINGAN"
         title="Daftar Appointment Mahasiswa"
-        description="Appointment berstatus confirmed. Pembatalan oleh dosen wajib menyertakan alasan."
+        description="Appointment langsung berstatus dikonfirmasi. Dosen dapat menyelesaikan sesi atau membatalkan dengan alasan wajib."
         action={
           <SearchInput
             value={search}
@@ -115,6 +118,11 @@ export default function LecturerAppointments() {
       {notice && (
         <div className="inline-success" role="status">
           <Check size={16} /> {notice}
+        </div>
+      )}
+      {actionError && (
+        <div className="inline-error" role="alert">
+          {actionError}
         </div>
       )}
 
@@ -139,139 +147,90 @@ export default function LecturerAppointments() {
         })}
       </div>
 
-      <Card className="appointment-list-card">
-        {filtered.length === 0 ? (
+      {loading ? (
+        <Card className="content-card">
+          <LoadingState lines={4} />
+        </Card>
+      ) : loadError ? (
+        <Card className="content-card">
+          <ErrorState
+            illustration={<KalenderIllustration />}
+            title="Gagal memuat appointment"
+            description={loadError}
+            onRetry={reload}
+          />
+        </Card>
+      ) : filtered.length === 0 ? (
+        <Card className="content-card">
           <EmptyState
+            illustration={<KalenderIllustration />}
             title="Tidak ada appointment"
             description="Belum ada jadwal bimbingan yang sesuai dengan filter atau pencarian Anda."
           />
-        ) : (
-          filtered.map((item) => {
-            const [, month, day] = item.date.split('-')
-            return (
-              <div className="appointment-row" key={item.id}>
-                <div className="date-tile">
-                  <span>BLN {month}</span>
-                  <strong>{day}</strong>
+        </Card>
+      ) : (
+        <div className="lecturer-appt-grid">
+          {filtered.map((item) => (
+            <AppointmentCard
+              key={item.id}
+              appointmentId={item.id}
+              date={item.date}
+              time={item.time}
+              lecturerName={`${item.student_name} (NIM ${item.nim})`}
+              personLabel="MAHASISWA"
+              topic={item.topic}
+              status={item.status}
+            >
+              {item.cancel_reason && (
+                <p className="appt-cancel-reason">Alasan pembatalan: {item.cancel_reason}</p>
+              )}
+              {item.status === 'confirmed' && (
+                <div className="card-inline-actions">
+                  <Button size="sm" variant="primary" onClick={() => handleComplete(item)}>
+                    Selesaikan
+                  </Button>
+                  <Button size="sm" variant="danger" onClick={() => openCancel(item)}>
+                    Batalkan
+                  </Button>
                 </div>
-                <div className="appointment-row-main">
-                  <div className="appointment-row-title">
-                    <h2>{item.student_name}</h2>
-                    <StatusBadge status={item.status} showIcon />
-                  </div>
-                  <p>
-                    {item.topic} <span>•</span> {item.type}
-                  </p>
-                  {item.cancel_reason && (
-                    <p style={{ color: 'var(--color-danger)', margin: '2px 0 6px' }}>
-                      Alasan batal: {item.cancel_reason}
-                    </p>
-                  )}
-                  <div className="appointment-row-meta">
-                    <span>
-                      <UserRound size={13} /> NIM {item.nim}
-                    </span>
-                    <span>
-                      <CalendarDays size={13} /> {item.date}
-                    </span>
-                    <span>
-                      <Clock3 size={13} /> {item.time}
-                    </span>
-                  </div>
-                </div>
-                <div className="appointment-row-actions">
-                  {item.status === 'confirmed' && (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => handleComplete(item)}
-                      >
-                        Selesai
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => openReschedule(item)}
-                      >
-                        Reschedule
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        onClick={() => openCancel(item)}
-                      >
-                        Batalkan
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
-            )
-          })
-        )}
-      </Card>
+              )}
+            </AppointmentCard>
+          ))}
+        </div>
+      )}
 
       <Modal
         open={Boolean(cancelTarget)}
         onClose={() => setCancelTarget(null)}
         title="Batalkan Appointment"
       >
-        <form onSubmit={handleCancelSubmit} style={{ display: 'grid', gap: 'var(--space-4)' }}>
-          <p style={{ margin: 0, fontSize: 'var(--text-label)', color: 'var(--color-ink-muted)' }}>
-            Mahasiswa: <strong>{cancelTarget?.student_name}</strong> ({cancelTarget?.date} {cancelTarget?.time})
+        <form onSubmit={handleCancelSubmit} className="modal-form-stack" noValidate>
+          <p className="modal-meta-copy">
+            Mahasiswa: <strong>{cancelTarget?.student_name}</strong> ({cancelTarget?.date}{' '}
+            {cancelTarget?.time})
           </p>
-          <Textarea
+          <Field
             id="cancel-reason"
             label="Alasan Pembatalan (Wajib)"
-            value={cancelReason}
-            onChange={(e) => setCancelReason(e.target.value)}
-            placeholder="Contoh: Ada rapat mendadak fakultas, silakan pilih jadwal lain."
+            hint="Alasan ini akan dikirim sebagai notifikasi ke mahasiswa."
             error={cancelError}
-            required
-          />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-3)' }}>
+          >
+            <textarea
+              id="cancel-reason"
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              placeholder="Contoh: Ada rapat mendadak fakultas, silakan pilih jadwal lain."
+              aria-invalid={Boolean(cancelError)}
+              aria-describedby={cancelError ? 'cancel-reason-error' : 'cancel-reason-hint'}
+              required
+            />
+          </Field>
+          <div className="modal-actions-end">
             <Button variant="outline" onClick={() => setCancelTarget(null)}>
               Tutup
             </Button>
             <Button type="submit" variant="danger">
               Batalkan & Beri Tahu
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      <Modal
-        open={Boolean(rescheduleTarget)}
-        onClose={() => setRescheduleTarget(null)}
-        title="Jadwalkan Ulang Bimbingan"
-      >
-        <form onSubmit={handleReschedule} style={{ display: 'grid', gap: 'var(--space-4)' }}>
-          <p style={{ margin: 0, fontSize: 'var(--text-label)', color: 'var(--color-ink-muted)' }}>
-            Mahasiswa: <strong>{rescheduleTarget?.student_name}</strong>
-          </p>
-          <Input
-            id="reschedule-date"
-            label="Tanggal Baru"
-            type="date"
-            value={newDate}
-            onChange={(e) => setNewDate(e.target.value)}
-            required
-          />
-          <Input
-            id="reschedule-time"
-            label="Waktu Baru"
-            type="time"
-            value={newTime}
-            onChange={(e) => setNewTime(e.target.value)}
-            required
-          />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
-            <Button variant="outline" onClick={() => setRescheduleTarget(null)}>
-              Batal
-            </Button>
-            <Button type="submit" variant="primary">
-              Simpan Perubahan
             </Button>
           </div>
         </form>
