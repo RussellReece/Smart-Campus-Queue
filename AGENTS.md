@@ -101,6 +101,8 @@ Sumber tunggal: `docs/STYLE_GUIDE.md` (v2.1). Palet, tipografi, komponen, motion
 - Perubahan menyentuh keamanan, autentikasi, privasi, atau kontrak API.
 - Perubahan menghapus fitur atau mengubah aturan bisnis bagian 4.
 - Diminta membuat kode Backend sebelum `FE-FREEZE`.
+- Pesan pemilik berisi kurung siku/placeholder atau cakupan yang bertentangan.
+- Ada file lock git (`.git/*.lock`) atau working tree kotor yang bukan pekerjaan Anda.
 
 Format pertanyaan: satu paragraf berisi konflik, dua opsi, dan rekomendasi. Kerjakan bagian lain yang tidak terpengaruh sambil menunggu.
 
@@ -117,12 +119,13 @@ Format pertanyaan: satu paragraf berisi konflik, dua opsi, dan rekomendasi. Kerj
 - Keputusan baru atau penyimpangan dicatat di `docs/FLOW_DECISIONS.md`: ID, tanggal, konteks, keputusan, alasan, dampak, status (`PROPOSED` / `APPROVED`), penyetuju. Agen hanya membuat `PROPOSED`.
 - Satu commit = satu tujuan; pesan commit menyebut ID requirement (mis. `FR-ADM-05`, `SEQ-6`).
 - Jangan mengubah `AGENTS.md`, SRS, atau `STYLE_GUIDE.md` kecuali diminta eksplisit.
+- Hanya satu sesi agen pada satu waktu pada satu working tree.
 
 ## 10. Format laporan akhir agen
 
-1. Ringkasan perubahan per file.
-2. Keputusan yang diambil dan alasannya.
-3. Yang sengaja tidak dikerjakan (out of scope/TBD) dan saran.
-4. Hasil verifikasi (lint, build, grep, skenario manual, responsif).
-5. Traceability: FR dan AT yang tercakup, serta yang masih belum.
-6. Pertanyaan terbuka dan kebutuhan kontrak API untuk tim Backend.
+A. **Apa yang dibuat** — bahasa awam, per halaman: apa yang berubah dan akan terlihat (maks 10 baris). Sertakan apa yang SENGAJA tidak diubah.
+B. **Yang harus Anda lakukan sekarang** — daftar bernomor berisi perintah persis (`npm run dev`, URL, akun demo), langkah per halaman, hasil yang diharapkan, rujukan baris `UAT_CHECKLIST.md`, perkiraan waktu, dan apa yang harus dikirim balik (termasuk jalankan `npm run lint` dan cek `git status`).
+C. **Bukti mentah** — output `check:rules` (termasuk jumlah allowlist per selector), `npm test` (label "uji unit (jsdom)"), build dan ukuran CSS/JS vs baseline resmi, hasil diff file terlarang, daftar commit.
+D. **Tabel status bukti** — jumlah klaim per status: `Terverifikasi browser` / `Terverifikasi uji unit (jsdom)` / `Terverifikasi kode` / `Belum diuji`.
+E. **Pertanyaan terbuka** — hanya yang benar-benar menghalangi; sertakan opsi dan rekomendasi.
+F. **BLOK-REVIEW** — satu blok kode berisi: daftar commit, baris PASSED/FAILED `check:rules`, jumlah tes, ukuran build, status diff file terlarang, halaman yang berubah, dan yang belum terbukti.
