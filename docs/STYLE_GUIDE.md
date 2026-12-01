@@ -121,7 +121,9 @@ Semua nilai berasal dari `src/styles/tokens.css`. Tidak ada hex, px spacing, dur
      - `.sc-search-wrap`: `min-width: 220px`
      - `.sc-modal`: `width: min(520px, 100%)`
    - `public.css`:
-     - `.service-grid`, `.track-result-grid`: `grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr))`
+     - `.service-grid` *(dihapus di C3)*: `grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr))`
+     - `.services-pair-grid`: `grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr))` *(lebar minimum kolom 280px agar kartu layanan tetap 1 kolom tanpa overflow di 320px dan otomatis berjejer di >= 640px)*
+     - `.track-result-grid`: `grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr))` *(lebar minimum 280px agar TicketCard dan Timeline bertumpuk di 320–560px lalu berdampingan di >= 640px)*
      - `.queue-form`: `width: min(760px, 100%)`
      - `.ticket-result-wrap`, `.ticket-confirmation`: `width: min(640px, 100%)`
      - `.track-result`: `max-width: 680px`
@@ -133,7 +135,7 @@ Semua nilai berasal dari `src/styles/tokens.css`. Tidak ada hex, px spacing, dur
      - `.notif-popover`: `width: min(340px, 88vw); max-height: 380px`
      - `.dashboard-stats`, `.admin-queue-summary`: `grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr))`
      - `.booking-layout`: `grid-template-columns: 1fr 300px`
-     - `.booking-date-label`: `max-width: 240px`
+     - `.booking-date-label` *(dihapus di C3)*: `max-width: 240px`
    - `responsive.css`:
      - `.portal-sidebar` (tablet rail): `width: 64px; flex: 0 0 64px`
 

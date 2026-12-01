@@ -675,7 +675,7 @@
 }
 
 .track-form-card {
-  max-width: 680px;
+  max-width: var(--measure);
   padding: var(--space-5);
 }
 

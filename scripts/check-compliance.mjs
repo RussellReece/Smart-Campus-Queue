@@ -16,60 +16,142 @@ function walk(dir, exts) {
   return out
 }
 
-// Named allowlist from docs/STYLE_GUIDE.md Section 1 + AGENTS.md Section 6
-const NAMED_PX_ALLOWLIST = [
-  { file: 'global.css', pattern: /min-width:\s*320px/ },
-  { file: 'components.css', pattern: /--tk-cut:\s*128px/ },
-  { file: 'components.css', pattern: /max-width:\s*340px/ },
-  { file: 'components.css', pattern: /circle\s+11px/ },
-  { file: 'components.css', pattern: /padding:\s*10px\s+var\(--space-5\)/ },
-  { file: 'components.css', pattern: /margin:\s*0\s+14px/ },
-  { file: 'components.css', pattern: /padding:\s*14px\s+var\(--space-5\)\s+18px/ },
-  { file: 'components.css', pattern: /minmax\(80px,\s*140px\)/ },
-  { file: 'components.css', pattern: /clamp\(24px,\s*7vw,\s*34px\)/ },
-  { file: 'components.css', pattern: /clamp\(40px,\s*10vw,\s*52px\)/ },
-  { file: 'components.css', pattern: /min-width:\s*84px/ },
-  { file: 'components.css', pattern: /transparent\s+0\s+6px,\s*var\(--color-line\)\s+6px\s+7px/ },
-  { file: 'components.css', pattern: /width:\s*14px;\s*height:\s*14px/ },
-  { file: 'components.css', pattern: /width:\s*min\(320px,\s*88vw\)/ },
-  { file: 'components.css', pattern: /min-width:\s*220px/ },
-  { file: 'components.css', pattern: /width:\s*min\(520px,\s*100%\)/ },
-  { file: 'public.css', pattern: /minmax\(min\(100%,\s*280px\),\s*1fr\)/ },
-  { file: 'public.css', pattern: /width:\s*min\(760px,\s*100%\)/ },
-  { file: 'public.css', pattern: /width:\s*min\(640px,\s*100%\)/ },
-  { file: 'public.css', pattern: /max-width:\s*680px/ },
-  { file: 'public.css', pattern: /width:\s*min\(400px,\s*100%\)/ },
-  { file: 'public.css', pattern: /clamp\(36px,\s*5vw,\s*72px\)/ },
-  { file: 'public.css', pattern: /clamp\(56px,\s*8vw,\s*96px\)/ },
-  { file: 'public.css', pattern: /clamp\(32px,\s*5vw,\s*68px\)/ },
-  { file: 'public.css', pattern: /minmax\(140px,\s*260px\)/ },
-  { file: 'dashboard.css', pattern: /width:\s*240px/ },
-  { file: 'dashboard.css', pattern: /flex:\s*0\s+0\s+240px/ },
-  { file: 'dashboard.css', pattern: /width:\s*min\(340px,\s*88vw\)/ },
-  { file: 'dashboard.css', pattern: /max-height:\s*380px/ },
-  { file: 'dashboard.css', pattern: /minmax\(min\(100%,\s*220px\),\s*1fr\)/ },
-  { file: 'dashboard.css', pattern: /grid-template-columns:\s*1fr\s+300px/ },
-  { file: 'dashboard.css', pattern: /max-width:\s*240px/ },
-  { file: 'responsive.css', pattern: /@media\s*\((min|max)-width:\s*(639|640|899|900|1023|1024)px\)/ },
-  { file: 'responsive.css', pattern: /width:\s*64px/ },
-  { file: 'responsive.css', pattern: /flex:\s*0\s+0\s+64px/ },
+// Named allowlist counted per SELECTOR from docs/STYLE_GUIDE.md Section 1 + AGENTS.md Section 6
+const NAMED_PX_ALLOWLIST_BY_SELECTOR = [
+  { file: 'global.css', selector: 'body', patterns: [/min-width:\s*320px/] },
+  {
+    file: 'components.css',
+    selector: '.ticket-card',
+    patterns: [/--tk-cut:\s*128px/, /max-width:\s*340px/, /circle\s+11px/],
+  },
+  { file: 'components.css', selector: '.ticket-head', patterns: [/padding:\s*10px\s+var\(--space-5\)/] },
+  { file: 'components.css', selector: '.ticket-divider', patterns: [/margin:\s*0\s+14px/] },
+  { file: 'components.css', selector: '.ticket-body', patterns: [/padding:\s*14px\s+var\(--space-5\)\s+18px/] },
+  { file: 'components.css', selector: '.board-row', patterns: [/minmax\(80px,\s*140px\)/] },
+  {
+    file: 'components.css',
+    selector: '.flap span',
+    patterns: [/clamp\(24px,\s*7vw,\s*34px\)/, /clamp\(40px,\s*10vw,\s*52px\)/],
+  },
+  { file: 'components.css', selector: '.slot-chip-btn', patterns: [/min-width:\s*84px/] },
+  {
+    file: 'components.css',
+    selector: '.slot-chip-btn[aria-disabled="true"]',
+    patterns: [/transparent\s+0\s+6px,\s*var\(--color-line\)\s+6px\s+7px/],
+  },
+  { file: 'components.css', selector: '.status-badge svg', patterns: [/width:\s*14px;\s*height:\s*14px/] },
+  { file: 'components.css', selector: '.sheet-panel', patterns: [/width:\s*min\(320px,\s*88vw\)/] },
+  { file: 'components.css', selector: '.sc-search-wrap', patterns: [/min-width:\s*220px/] },
+  { file: 'components.css', selector: '.sc-modal', patterns: [/width:\s*min\(520px,\s*100%\)/] },
+  { file: 'public.css', selector: '.service-grid', patterns: [/minmax\(min\(100%,\s*280px\),\s*1fr\)/] },
+  { file: 'public.css', selector: '.services-pair-grid', patterns: [/minmax\(min\(100%,\s*280px\),\s*1fr\)/] },
+  { file: 'public.css', selector: '.track-result-grid', patterns: [/minmax\(min\(100%,\s*280px\),\s*1fr\)/] },
+  { file: 'public.css', selector: '.queue-form', patterns: [/width:\s*min\(760px,\s*100%\)/] },
+  { file: 'public.css', selector: '.ticket-result-wrap', patterns: [/width:\s*min\(640px,\s*100%\)/] },
+  { file: 'public.css', selector: '.ticket-confirmation', patterns: [/width:\s*min\(640px,\s*100%\)/] },
+  { file: 'public.css', selector: '.track-result', patterns: [/max-width:\s*680px/] },
+  { file: 'public.css', selector: '.login-form-wrap', patterns: [/width:\s*min\(400px,\s*100%\)/] },
+  {
+    file: 'public.css',
+    selector: '.lobby-board-full .flap span',
+    patterns: [/clamp\(36px,\s*5vw,\s*72px\)/, /clamp\(56px,\s*8vw,\s*96px\)/, /clamp\(32px,\s*5vw,\s*68px\)/],
+  },
+  {
+    file: 'public.css',
+    selector: '.lobby-board-full .board-row',
+    patterns: [/minmax\(140px,\s*260px\)/],
+  },
+  {
+    file: 'dashboard.css',
+    selector: '.portal-sidebar',
+    patterns: [/width:\s*240px/, /flex:\s*0\s+0\s+240px/],
+  },
+  {
+    file: 'dashboard.css',
+    selector: '.notif-popover',
+    patterns: [/width:\s*min\(340px,\s*88vw\)/, /max-height:\s*380px/],
+  },
+  { file: 'dashboard.css', selector: '.dashboard-stats', patterns: [/minmax\(min\(100%,\s*220px\),\s*1fr\)/] },
+  { file: 'dashboard.css', selector: '.admin-queue-summary', patterns: [/minmax\(min\(100%,\s*220px\),\s*1fr\)/] },
+  { file: 'dashboard.css', selector: '.booking-layout', patterns: [/grid-template-columns:\s*1fr\s+300px/] },
+  { file: 'dashboard.css', selector: '.booking-date-label', patterns: [/max-width:\s*240px/] },
+  {
+    file: 'responsive.css',
+    selector: '@media',
+    patterns: [/@media\s*\((min|max)-width:\s*(639|640|899|900|1023|1024)px\)/],
+  },
+  {
+    file: 'responsive.css',
+    selector: '.portal-sidebar',
+    patterns: [/width:\s*64px/, /flex:\s*0\s+0\s+64px/],
+  },
 ]
 
-function isAllowedPxLine(filePath, line) {
+function normalizeSelector(raw) {
+  return raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim()
+}
+
+function selectorMatches(activeSelector, allowSelector) {
+  if (allowSelector === '@media') return activeSelector.startsWith('@media')
+  const parts = activeSelector.split(',').map((s) => s.trim())
+  return parts.includes(allowSelector)
+}
+
+function checkCssPxBySelector(filePath) {
   const base = path.basename(filePath)
-  if (base === 'tokens.css') return true
-  if (/^\s*\/\*/.test(line)) return true // CSS comment
+  if (base === 'tokens.css') return []
+  const violations = []
+  const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/)
 
-  // Find all <number>px occurrences on the line
-  const matches = [...line.matchAll(/(-?\d+(?:\.\d+)?)px\b/g)]
-  if (matches.length === 0) return true
+  const stack = []
+  let headerBuf = ''
 
-  // Check if all matches are 0px, 1px, or -1px (AGENTS.md Section 6)
-  const allMicro = matches.every((m) => m[1] === '0' || m[1] === '1' || m[1] === '-1')
-  if (allMicro) return true
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim()
+    if (/^\/\*/.test(trimmed) && /\*\/$/.test(trimmed)) return
 
-  // Otherwise check named allowlist for this file
-  return NAMED_PX_ALLOWLIST.some((rule) => rule.file === base && rule.pattern.test(line))
+    // Check @media lines directly
+    const isMediaLine = /^\s*@media\b/.test(line)
+    const activeSelector = isMediaLine
+      ? normalizeSelector(line.split('{')[0])
+      : stack.length > 0
+        ? stack[stack.length - 1]
+        : normalizeSelector(line.split('{')[0])
+
+    if (/\d+px\b/.test(line)) {
+      const matches = [...line.matchAll(/(-?\d+(?:\.\d+)?)px\b/g)]
+      const allMicro = matches.every((m) => m[1] === '0' || m[1] === '1' || m[1] === '-1')
+      if (!allMicro) {
+        const lineSel = line.includes('{') ? normalizeSelector(line.split('{')[0]) : activeSelector
+        const allowed = NAMED_PX_ALLOWLIST_BY_SELECTOR.some(
+          (entry) =>
+            entry.file === base &&
+            selectorMatches(lineSel, entry.selector) &&
+            entry.patterns.some((p) => p.test(line)),
+        )
+        if (!allowed) {
+          violations.push(`[PX] ${filePath}:${idx + 1} (${lineSel || 'root'}): ${trimmed}`)
+        }
+      }
+    }
+
+    // Update selector stack
+    const opens = (line.match(/\{/g) || []).length
+    const closes = (line.match(/\}/g) || []).length
+    if (opens > 0) {
+      const beforeBrace = normalizeSelector(`${headerBuf} ${line.split('{')[0]}`)
+      for (let i = 0; i < opens; i++) stack.push(beforeBrace)
+      headerBuf = ''
+    } else if (closes === 0 && trimmed && !trimmed.endsWith(';') && !trimmed.startsWith('/*')) {
+      headerBuf = `${headerBuf} ${trimmed}`
+    }
+    if (closes > 0) {
+      for (let i = 0; i < closes; i++) stack.pop()
+      headerBuf = ''
+    }
+  })
+
+  return violations
 }
 
 const errors = []
@@ -86,16 +168,10 @@ for (const file of codeFiles) {
   })
 }
 
-// 2. Check px outside allowlist in CSS files
+// 2. Check px outside selector-based allowlist in CSS files
 const cssFiles = walk('src/styles', ['.css'])
 for (const file of cssFiles) {
-  if (path.basename(file) === 'tokens.css') continue
-  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/)
-  lines.forEach((line, idx) => {
-    if (/\d+px\b/.test(line) && !isAllowedPxLine(file, line)) {
-      errors.push(`[PX] ${file}:${idx + 1}: ${line.trim()}`)
-    }
-  })
+  errors.push(...checkCssPxBySelector(file))
 }
 
 // 3. Check undefined var(--x) across src/
@@ -153,9 +229,13 @@ for (const file of codeFiles) {
   })
 }
 
+const uniqueSelectorCount = new Set(
+  NAMED_PX_ALLOWLIST_BY_SELECTOR.map((e) => `${e.file}::${e.selector}`),
+).size
+
 console.log('=== SMART CAMPUS FRONTEND COMPLIANCE CHECK ===')
 console.log(`Checked ${codeFiles.length} source files (${cssFiles.length} CSS, ${uiFiles.length} UI components/pages)`)
-console.log(`Named px allowlist entries: ${NAMED_PX_ALLOWLIST.length}`)
+console.log(`Named px allowlist selectors: ${uniqueSelectorCount}`)
 console.log(`Defined CSS custom properties: ${definedTokens.size}`)
 console.log(`Referenced var(--*) tokens: ${usedTokens.size}`)
 
