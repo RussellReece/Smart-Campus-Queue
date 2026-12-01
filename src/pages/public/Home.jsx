@@ -30,11 +30,8 @@ export default function Home() {
   const services = state.services
   const openServices = services.filter((s) => s.open)
   const totalWaiting = openServices.reduce((sum, s) => sum + (Number(s.waiting) || 0), 0)
-  // Blok pratinjau hero menampilkan layanan buka pertama (urutan kanonik: Informasi PMB lalu Tata Usaha), atau layanan pertama jika semua tutup
+  // Blok pratinjau hero menampilkan layanan buka pertama dari data service, atau layanan pertama jika semua tutup
   const featured = openServices[0] || services[0] || null
-  // Hanya layanan antrean publik v1 (PMB & TU) atau seluruh layanan aktif dari getActiveServices()
-  const primaryPublicServices = services.filter((s) => s.id === 'pmb' || s.id === 'tu')
-  const displayedServices = primaryPublicServices.length >= 2 ? primaryPublicServices : services
 
   return (
     <>
@@ -147,7 +144,7 @@ export default function Home() {
             description={state.error}
             onRetry={handleRetry}
           />
-        ) : displayedServices.length === 0 ? (
+        ) : services.length === 0 ? (
           <EmptyState
             illustration={<LoketIllustration />}
             title="Belum ada layanan aktif"
@@ -155,7 +152,7 @@ export default function Home() {
           />
         ) : (
           <div className="services-pair-grid">
-            {displayedServices.map((service) => (
+            {services.map((service) => (
               <article className="service-featured-block" key={service.id}>
                 <div className="service-featured-head">
                   <span className="eyebrow">
