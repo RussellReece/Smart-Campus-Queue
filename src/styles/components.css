@@ -602,14 +602,32 @@
   color: var(--color-paper);
 }
 
-.data-table th {
+.data-table th,
+.data-table-sticky-th {
   position: sticky;
   top: 0;
+  z-index: 1;
+  background: var(--color-ink);
+  color: var(--color-paper);
   padding: var(--space-3) var(--space-4);
   font-size: var(--text-meta);
   letter-spacing: 0.06em;
   font-weight: 700;
   text-transform: uppercase;
+}
+
+.data-table tbody tr:hover {
+  background: var(--color-sunk);
+}
+
+.data-table .cell-numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-action-error {
+  margin: var(--space-3) var(--space-4);
+  justify-content: space-between;
 }
 
 .data-table td {
