@@ -49,15 +49,15 @@ export default function Sidebar({ title, menus, onLogoutRequest }) {
           )
         })}
       </nav>
-      <div className="sidebar-bottom">
-        <div className="sidebar-help sidebar-text">
-          <div className="help-dot" aria-hidden="true" />
-          <div>
-            <strong>Butuh bantuan?</strong>
-            <span>Tim kampus siap membantu.</span>
-          </div>
-          <a href="mailto:help@smartcampus.edu" aria-label="Hubungi dukungan">↗</a>
+      <div className="sidebar-help sidebar-text">
+        <div className="help-dot" aria-hidden="true" />
+        <div>
+          <strong>Butuh bantuan?</strong>
+          <span>Tim kampus siap membantu.</span>
         </div>
+        <a href="mailto:help@smartcampus.edu" aria-label="Hubungi dukungan">↗</a>
+      </div>
+      <div className="sidebar-bottom">
         <Link
           className="sidebar-home-link"
           to="/"

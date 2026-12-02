@@ -12,7 +12,7 @@
   .portal-sidebar {
     width: 64px;
     flex: 0 0 64px;
-    padding: var(--space-4) var(--space-2);
+    padding: var(--space-4) var(--space-2) 0;
     align-items: center;
   }
 
