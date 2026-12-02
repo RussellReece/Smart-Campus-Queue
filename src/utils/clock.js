@@ -44,3 +44,10 @@ export function formatDateParts(dateStr, locale = 'id-ID') {
     weekday: d.toLocaleDateString(locale, { weekday: 'short' }).toUpperCase(),
   }
 }
+
+export function isAtLeastHoursAhead(dateStr, timeStr, minHours = 2) {
+  if (!dateStr || !timeStr) return false
+  const target = new Date(`${dateStr}T${timeStr}:00`)
+  if (Number.isNaN(target.getTime())) return false
+  return target.getTime() - Date.now() >= minHours * 60 * 60 * 1000
+}

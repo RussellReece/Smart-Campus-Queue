@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Check, Clock3 } from 'lucide-react'
+import { CalendarDays, Check, Clock3 } from 'lucide-react'
 import { KalenderIllustration } from '../../assets/illustrations/Illustrations.jsx'
+import AppointmentCard from '../../components/ui/AppointmentCard.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
@@ -10,32 +11,57 @@ import LoadingState from '../../components/ui/LoadingState.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import SlotChip from '../../components/ui/SlotChip.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
-import AppointmentCard from '../../components/ui/AppointmentCard.jsx'
 import { lecturers } from '../../mocks/lecturerData.js'
-import { createAppointment } from '../../services/appointmentService.js'
-import { getAvailableSlots, getLecturerAvailability } from '../../services/availabilityService.js'
+import { createAppointment, getAppointments } from '../../services/appointmentService.js'
+import { getAvailableSlots } from '../../services/availabilityService.js'
+import { isAtLeastHoursAhead } from '../../utils/clock.js'
 
 const bookingLecturers = [
   { id: 'LEC-001', name: 'Dr. Budi Santoso', department: 'Informatika' },
   ...lecturers,
 ]
 
-function loadConcreteSlots(lecId) {
-  const avail = getLecturerAvailability(lecId)
-  const fullSlots = Array.isArray(avail?.slots) ? avail.slots : []
-  if (fullSlots.length > 0) return fullSlots
-  return getAvailableSlots(lecId)
+function loadEligibleDates(lecId) {
+  const rawSlots = getAvailableSlots(lecId) || []
+  const activeAppts = (getAppointments() || []).filter((a) => a.status === 'confirmed')
+
+  const eligible = rawSlots.filter((slot) => {
+    if (!isAtLeastHoursAhead(slot.date, slot.time, 2)) return false
+    const hasConflict = activeAppts.some(
+      (a) => a.date === slot.date && a.time === slot.time,
+    )
+    return !hasConflict
+  })
+
+  const grouped = new Map()
+  for (const slot of eligible) {
+    if (!grouped.has(slot.date)) {
+      grouped.set(slot.date, {
+        date: slot.date,
+        day_name: slot.day_name || '',
+        slots: [],
+      })
+    }
+    grouped.get(slot.date).slots.push(slot)
+  }
+
+  return Array.from(grouped.values()).sort((a, b) => a.date.localeCompare(b.date))
 }
 
 export default function Booking() {
   const [lecturerId, setLecturerId] = useState(bookingLecturers[0].id)
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
-  const [slots, setSlots] = useState(() => loadConcreteSlots(bookingLecturers[0].id))
+  const [availableDates, setAvailableDates] = useState(() =>
+    loadEligibleDates(bookingLecturers[0].id),
+  )
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const initial = loadEligibleDates(bookingLecturers[0].id)
+    return initial[0]?.date || ''
+  })
   const [selectedSlotId, setSelectedSlotId] = useState(() => {
-    const initial = loadConcreteSlots(bookingLecturers[0].id)
-    const firstAvail = initial.find((s) => !s.status || s.status === 'available')
-    return firstAvail?.id || ''
+    const initial = loadEligibleDates(bookingLecturers[0].id)
+    return initial[0]?.slots[0]?.id || ''
   })
   const [topic, setTopic] = useState('')
   const [notes, setNotes] = useState('')
@@ -44,32 +70,45 @@ export default function Booking() {
 
   const selectedLecturer =
     bookingLecturers.find((l) => l.id === lecturerId) || bookingLecturers[0]
-  const availableSlots = slots.filter((s) => !s.status || s.status === 'available')
+  const nearestDate = availableDates[0] || null
+  const activeDateGroup =
+    availableDates.find((d) => d.date === selectedDate) || availableDates[0] || null
+  const slotsForDate = activeDateGroup ? activeDateGroup.slots : []
   const selectedSlot =
-    availableSlots.find((s) => s.id === selectedSlotId) || availableSlots[0] || null
+    slotsForDate.find((s) => s.id === selectedSlotId) || slotsForDate[0] || null
 
   function handleSelectLecturer(nextId) {
     setLecturerId(nextId)
     setLoading(true)
     setLoadError('')
+    setSelectedDate('')
+    setSelectedSlotId('')
     try {
-      const nextSlots = loadConcreteSlots(nextId)
-      setSlots(nextSlots)
-      const firstAvail = nextSlots.find((s) => !s.status || s.status === 'available')
-      setSelectedSlotId(firstAvail?.id || '')
+      const nextDates = loadEligibleDates(nextId)
+      setAvailableDates(nextDates)
+      setSelectedDate(nextDates[0]?.date || '')
+      setSelectedSlotId(nextDates[0]?.slots[0]?.id || '')
       setError('')
     } catch {
-      setLoadError('Gagal memuat slot ketersediaan dosen.')
+      setAvailableDates([])
+      setLoadError('Gagal memuat ketersediaan jadwal dosen.')
     } finally {
       setLoading(false)
     }
+  }
+
+  function handleSelectDate(dateStr) {
+    setSelectedDate(dateStr)
+    const group = availableDates.find((d) => d.date === dateStr)
+    setSelectedSlotId(group?.slots[0]?.id || '')
+    setError('')
   }
 
   function handleSubmit(e) {
     e.preventDefault()
     setError('')
     if (!selectedSlot) {
-      setError('Tidak ada slot tersedia untuk dosen yang dipilih.')
+      setError('Tidak ada slot tersedia untuk dosen dan tanggal yang dipilih.')
       return
     }
     if (!topic.trim()) {
@@ -95,10 +134,12 @@ export default function Booking() {
     setConfirmed(res.data)
     setTopic('')
     setNotes('')
-    const updatedSlots = loadConcreteSlots(lecturerId)
-    setSlots(updatedSlots)
-    const firstAvail = updatedSlots.find((s) => !s.status || s.status === 'available')
-    setSelectedSlotId(firstAvail?.id || '')
+    const updatedDates = loadEligibleDates(lecturerId)
+    setAvailableDates(updatedDates)
+    const nextGroup =
+      updatedDates.find((d) => d.date === selectedDate) || updatedDates[0] || null
+    setSelectedDate(nextGroup?.date || '')
+    setSelectedSlotId(nextGroup?.slots[0]?.id || '')
   }
 
   return (
@@ -106,7 +147,7 @@ export default function Booking() {
       <PageHeader
         eyebrow="BOOKING BIMBINGAN"
         title="Jadwalkan Konsultasi Dosen"
-        description="Pilih slot konkret 4 minggu ke depan. Maksimal 2 appointment aktif, minimal 2 jam sebelum sesi, dan tidak boleh bentrok."
+        description="Pilih tanggal dan slot yang tersedia dari jadwal dosen (4 minggu ke depan, minimal 2 jam sebelum sesi, dan bebas bentrok)."
       />
 
       {confirmed && (
@@ -171,55 +212,103 @@ export default function Booking() {
             <div className="form-section-title">
               <span className="form-step">02</span>
               <div>
-                <h2>Pilih Slot Tanggal Konkret</h2>
+                <h2>Pilih Tanggal &amp; Slot Tersedia</h2>
                 <p>
-                  Slot berasal dari jadwal mingguan dosen (4 minggu ke depan) dikurangi hari libur.
-                  Slot yang sudah dipesan atau diblokir menampilkan alasan langsung di dalam chip.
+                  Hanya tanggal yang memiliki slot tersedia (sesuai aturan mingguan dosen, hari
+                  libur, minimal 2 jam sebelumnya, dan tidak bentrok) yang dapat dipilih.
                 </p>
               </div>
             </div>
-
-            <span className="slot-label booking-slot-heading">
-              <Clock3 size={13} /> SLOT TERSEDIA ({availableSlots.length} dari {slots.length} slot)
-            </span>
 
             {loading ? (
               <LoadingState lines={3} />
             ) : loadError ? (
               <ErrorState
                 illustration={<KalenderIllustration />}
-                title="Gagal memuat slot dosen"
+                title="Gagal memuat jadwal dosen"
                 description={loadError}
                 onRetry={() => handleSelectLecturer(lecturerId)}
               />
-            ) : slots.length === 0 ? (
+            ) : availableDates.length === 0 ? (
               <EmptyState
                 illustration={<KalenderIllustration />}
-                title="Belum ada slot tersedia"
-                description="Dosen ini belum memiliki slot konsultasi yang tersedia dalam 4 minggu ke depan."
+                title="Dosen belum memiliki jadwal tersedia"
+                description={`Tidak ada slot konsultasi yang tersedia dalam 4 minggu ke depan untuk ${selectedLecturer.name}. Silakan pilih dosen lain atau periksa kembali nanti.`}
               />
             ) : (
-              <div className="slot-grid">
-                {slots.slice(0, 18).map((s) => {
-                  const chipStatus = s.status || 'available'
-                  const chipLabel = `${s.day_name ? s.day_name.slice(0, 3) + ', ' : ''}${s.date} · ${s.time}`
-                  const chipReason =
-                    chipStatus === 'booked'
-                      ? 'dipesan'
-                      : chipStatus === 'blocked'
-                        ? s.reason || 'libur/rapat'
-                        : ''
-                  return (
+              <div className="booking-date-picker-block">
+                {nearestDate && (
+                  <div className="nearest-date-bar">
+                    <span className="nearest-date-label">
+                      <CalendarDays size={14} aria-hidden="true" /> Tanggal tersedia terdekat:
+                    </span>
+                    <Button
+                      size="sm"
+                      variant={activeDateGroup?.date === nearestDate.date ? 'dark' : 'outline'}
+                      onClick={() => handleSelectDate(nearestDate.date)}
+                      aria-label={`Pilih tanggal tersedia terdekat: ${nearestDate.day_name}, ${nearestDate.date}`}
+                    >
+                      {nearestDate.day_name ? `${nearestDate.day_name}, ` : ''}
+                      {nearestDate.date} ({nearestDate.slots.length} slot)
+                    </Button>
+                  </div>
+                )}
+
+                <span className="slot-label booking-slot-heading">
+                  <CalendarDays size={13} aria-hidden="true" /> PILIH TANGGAL TERSEDIA (
+                  {availableDates.length} HARI)
+                </span>
+
+                <div
+                  className="date-picker-grid"
+                  role="radiogroup"
+                  aria-label={`Pilih tanggal tersedia untuk ${selectedLecturer.name}`}
+                >
+                  {availableDates.map((d) => {
+                    const isSelected = activeDateGroup?.date === d.date
+                    return (
+                      <button
+                        key={d.date}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        aria-label={`Pilih tanggal ${d.day_name}, ${d.date} (${d.slots.length} slot tersedia)`}
+                        className={`date-choice-btn${isSelected ? ' is-selected' : ''}`}
+                        onClick={() => handleSelectDate(d.date)}
+                      >
+                        <span className="date-choice-day">
+                          {d.day_name ? d.day_name.slice(0, 3).toUpperCase() : 'TGL'}
+                        </span>
+                        <strong className="tabular-nums">{d.date}</strong>
+                        <small>{d.slots.length} slot</small>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <span className="slot-label booking-slot-heading">
+                  <Clock3 size={13} aria-hidden="true" /> PILIH JAM PADA{' '}
+                  {activeDateGroup?.day_name
+                    ? `${activeDateGroup.day_name.toUpperCase()}, `
+                    : ''}
+                  {activeDateGroup?.date} ({slotsForDate.length} SLOT)
+                </span>
+
+                <div
+                  className="slot-grid"
+                  role="group"
+                  aria-label={`Pilih jam konsultasi pada ${activeDateGroup?.date}`}
+                >
+                  {slotsForDate.map((s) => (
                     <SlotChip
                       key={s.id}
-                      label={chipLabel}
-                      status={chipStatus}
+                      label={`${s.time} WIB`}
+                      status="available"
                       selected={selectedSlot?.id === s.id}
-                      reason={chipReason}
                       onClick={() => setSelectedSlotId(s.id)}
                     />
-                  )
-                })}
+                  ))}
+                </div>
               </div>
             )}
 
