@@ -37,12 +37,21 @@ export default function usePolling(callback, intervalMs = 10000, enabled = true)
       }
     }
 
+    function handleStorage(event) {
+      if (document.visibilityState !== 'visible') return
+      if (event.key === null || String(event.key).startsWith('smartcampus-')) {
+        savedCallback.current()
+      }
+    }
+
     start()
     document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('storage', handleStorage)
 
     return () => {
       stop()
       document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('storage', handleStorage)
     }
   }, [intervalMs, enabled])
 }

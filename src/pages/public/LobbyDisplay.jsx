@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import BoardPanggil from '../../components/ui/BoardPanggil.jsx'
 import usePolling from '../../hooks/usePolling.js'
@@ -8,7 +9,10 @@ import { formatReadableToday, formatTimeShort, nowIso } from '../../utils/clock.
 export default function LobbyDisplay() {
   const [queues, setQueues] = useState(() => getQueues())
   const [lastUpdatedIso, setLastUpdatedIso] = useState(() => nowIso())
-  const [isDisconnected, setIsDisconnected] = useState(false)
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+  )
+  const [hasReadError, setHasReadError] = useState(false)
   const [highlightIndex, setHighlightIndex] = useState(-1)
   const prevNumbersRef = useRef({})
 
@@ -16,21 +20,36 @@ export default function LobbyDisplay() {
     try {
       const next = getQueues()
       if (!Array.isArray(next)) {
-        setIsDisconnected(true)
+        setHasReadError(true)
         return
       }
       setQueues(next)
       setLastUpdatedIso(nowIso())
-      setIsDisconnected(false)
+      setHasReadError(false)
     } catch {
-      setIsDisconnected(true)
+      setHasReadError(true)
     }
   }, [])
 
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true)
+      refresh()
+    }
+    const onOffline = () => setIsOnline(false)
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
+    }
+  }, [refresh])
+
   usePolling(refresh, 10000, true)
 
+  const isDisconnected = !isOnline || hasReadError
   const activeCalls = queues.filter(
-    (q) => q.status === 'called' || q.status === 'serving'
+    (q) => q.status === 'called' || q.status === 'serving',
   )
   const nextFour = queues.filter((q) => q.status === 'waiting').slice(0, 4)
 
@@ -65,22 +84,24 @@ export default function LobbyDisplay() {
 
   const timeLabel = formatTimeShort(lastUpdatedIso)
   const statusTimestampText = isDisconnected
-    ? `Data terakhir ${timeLabel}, mencoba lagi`
-    : `Diperbarui ${timeLabel}`
+    ? `Terputus · Data terakhir ${timeLabel}, mencoba lagi`
+    : `Terhubung · Diperbarui ${timeLabel}`
 
   return (
     <main className="lobby-display lobby-board-full">
-      <Link className="skip-link" to="/">
-        Kembali ke beranda
-      </Link>
       <header className="lobby-header">
         <div>
           <span className="lobby-eyebrow">PAPAN PANGGIL LOBI · SMART CAMPUS</span>
           <h1>Status Panggilan Loket</h1>
         </div>
-        <div className="lobby-timestamp-box" role="status" aria-live="polite">
-          <span className={`live-dot${isDisconnected ? ' is-closed' : ''}`} aria-hidden="true" />
-          <span className="tabular-nums">{statusTimestampText}</span>
+        <div className="lobby-header-actions">
+          <div className="lobby-timestamp-box" role="status" aria-live="polite">
+            <span className={`live-dot${isDisconnected ? ' is-closed' : ''}`} aria-hidden="true" />
+            <span className="tabular-nums">{statusTimestampText}</span>
+          </div>
+          <Link className="button lobby-back-link" to="/">
+            <ArrowLeft size={16} aria-hidden="true" /> Kembali ke beranda
+          </Link>
         </div>
       </header>
 

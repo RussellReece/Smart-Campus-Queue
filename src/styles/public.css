@@ -904,8 +904,29 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
   border-bottom: 1px solid var(--board-line);
   padding-bottom: var(--space-4);
+}
+
+.lobby-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.lobby-back-link {
+  background: var(--board-cell);
+  color: var(--board-fg);
+  border-color: var(--board-fg);
+  box-shadow: none;
+}
+
+.lobby-back-link:hover {
+  background: var(--board-line);
+  box-shadow: none;
 }
 
 .lobby-header h1 {
