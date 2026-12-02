@@ -114,6 +114,17 @@ Ulangi 1.2–1.9 dengan `/queue/tu`. Harapan tambahan: nomor berawalan `T-`, uru
 | 9.3 | DevTools → Rendering → emulate `prefers-reduced-motion: reduce` | Semua fungsi dan informasi tetap utuh | – | |
 | 9.4 | Lighthouse Accessibility pada Home, `/queue`, `/track` | Catat skor; target ≥ 90 | – | |
 
+## 10. Verifikasi Perbaikan Tahap P1 (P1-1 sampai P1-6)
+
+| # | Langkah | Hasil yang diharapkan | AT | Hasil |
+|---|---|---|---|---|
+| 10.1 | Periksa semua tombol aksi utama (termasuk "Ambil antrean" di Home, `/queue`, `/track`, Booking, dan Admin) pada lebar 320px, 390px, dan zoom 150% | Teks tombol tidak pernah keluar dari batas tombol, membungkus rapi bila sempit, tinggi min 44px, ikon tidak gepeng | 14 | |
+| 10.2 | Buka `/` dan `/queue`; cek daftar layanan dan buka `/queue?service=advising` serta `/queue?service=tu&ref=SURAT-001` | Hanya **Informasi PMB** dan **Tata Usaha** yang muncul dan bisa dipilih tanpa login; tanpa field NIM/akun; parameter `?service=advising` menampilkan pemberitahuan dan kembali ke layanan publik; `?ref=` tampil sebagai catatan referensi saja | 01, 02 | |
+| 10.3 | Ambil antrean di `/queue` → klik **"Salin tautan pelacakan"** (dan cek **"Bagikan"** jika didukung browser); lalu buka `/track/ZZZZZZZZ` (kode tak ditemukan) | Tautan pelacakan `/track/<kode>` tersalin dengan konfirmasi status; saat kode tidak ditemukan di mode demo, tampil pesan persis *"Mode demo: data tersimpan di browser ini; kode dari perangkat atau browser lain tidak akan ditemukan sampai Backend tersedia."* | 03, 04 | |
+| 10.4 | Buka `/display` dan cek tombol kembali; lalu buka 3 tab di browser biasa yang sama (Tab 1 `/display`, Tab 2 `/track/<kode>`, Tab 3 `/admin/queues` login Admin) dan panggil/mulai/selesaikan tiket di Tab 3 | Tautan **"Kembali ke beranda"** selalu terlihat (kontras tinggi, min 44px, fokus keyboard jelas, tidak tumpang tindih); status koneksi nyata + jam `"Diperbarui HH:MM"` tampil; perubahan dari Tab 3 langsung terpantul real-time di Tab 1 dan Tab 2 tanpa reload manual | 05, 11 | |
+| 10.5 | Login Student → buka `/student/booking` → periksa pemilih tanggal, klik pintasan tanggal terdekat, lalu ganti dosen (termasuk dosen tanpa jadwal bila diuji) | Tidak ada input tanggal bebas; hanya tanggal yang memiliki slot tersedia valid (rentang 4 minggu, bebas exception, ≥ 2 jam, bebas bentrok) yang dapat dipilih; ganti dosen mereset tanggal & slot; pesan kosong jelas bila dosen belum punya jadwal | 07, 08 | |
+| 10.6 | Login Admin (7 menu), Lecturer, dan Student; uji desktop (1280px, tinggi 600px, zoom 150%) dan tablet (768px) dengan menggulir konten panjang dan menekan Tab di sidebar | Sidebar/icon rail tetap menempel (`sticky`), dapat digulir secara mandiri saat tinggi layar pendek, blok **"Kembali ke beranda"** & **"Keluar"** tetap dapat dijangkau di bawah, fokus keyboard menggulir otomatis agar tidak tertutup; di mobile (`< 640px`) bottom-nav tetap berfungsi normal | 14 | |
+
 ## Kriteria lulus
 
 Semua baris bagian 1–6 dan 7 berstatus L. Setiap G dicatat sebagai bug dengan langkah reproduksi dan dilaporkan ke agen. Baris 1.1 dan seluruh bagian 9 sebagian besar menguji tampilan; kegagalan di sana mengarah ke Fase S, bukan ke alur.

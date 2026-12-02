@@ -1,6 +1,6 @@
 # FLOW_DECISIONS.md — Catatan Keputusan & Resolusi Audit
 
-Tanggal pembaruan: 2026-11-24
+Tanggal pembaruan: 2026-12-02
 
 ---
 
@@ -37,7 +37,7 @@ Tanggal pembaruan: 2026-11-24
 
 ## 3. Keputusan Style Guide v2.1 & Ruang Lingkup
 
-Penyetuju: **pemilik proyek** · Pembaruan: **1 Des 2026**.
+Penyetuju: **pemilik proyek** · Pembaruan: **2 Des 2026**.
 
 | ID | Keputusan | Dasar Pesan Pemilik Proyek | Status |
 |---|---|---|---|
@@ -53,3 +53,7 @@ Penyetuju: **pemilik proyek** · Pembaruan: **1 Des 2026**.
 | **FD-18** | Penghapusan paket `tailwindcss` dan `@tailwindcss/vite` dari `package.json` ditunda ke C3/Fase 4; penambahan devDependencies pengujian (`vitest`, `jsdom`, `@testing-library/*`, konfigurasi test `vite.config.js`) dan skrip `scripts/check-compliance.mjs` (`npm run check:rules`). | pesan pemilik proyek, 1 Des 2026: *"FD-18 (vitest, jsdom, @testing-library/*, konfigurasi test di vite.config.js): SETUJUI."* | `APPROVED` |
 | **FD-19** | Desain halaman `Home.jsx`: pratinjau hero menampilkan jumlah antrean menunggu nyata dari `getActiveServices()` (bukan nomor statis `P-012`), dan section Layanan merender blok setara secara dinamis dari `services.map(...)` dengan tombol nonaktif berlabel alasan saat layanan tutup. | Usulan perbaikan Fase 3A Butir 4 & F3 | `PROPOSED` |
 | **FD-20** | Penambahan komponen `Stepper` (`Layanan → Data → Tiket`) dan `Toast` (`"Antrean diambil"`) pada halaman `/queue` (`TakeQueue.jsx`), serta pemisahan `AppointmentCard` (tanpa `ticket_code` / `"KODE LACAK"`) untuk hasil dan ringkasan appointment di `Booking.jsx` & `MyAppointments.jsx` (status commit `5f2366f`: diterima, belum diuji). | Usulan perbaikan Fase 3A Butir 3 & 7 | `PROPOSED` |
+| **FD-21** | Sinkronisasi real-time antar-tab pada `src/hooks/usePolling.js` menggunakan event `window` `'storage'` untuk kunci berawalan `smartcampus-` (tetap berhenti saat `document.hidden === true` dan tetap hanya berlaku pada browser/profil yang sama di mode demo; lintas perangkat menunggu Backend). | Usulan Tahap P1-4 (temuan UAT `/display` real-time) | `PROPOSED` |
+| **FD-22** | Penambahan tombol **"Salin tautan pelacakan"** (Clipboard API dengan fallback `document.execCommand('copy')`) dan tombol **"Bagikan"** (tampil kondisional bila `navigator.share` tersedia) pada kartu tiket di `/queue` (`TakeQueue.jsx`). | Usulan Tahap P1-3b (kemudahan berbagi tautan lacak) | `PROPOSED` |
+| **FD-23** | Penambahan pesan penjelas mode demo pada halaman `/track` (`TrackQueue.jsx`) saat kode tiket tidak ditemukan dan `VITE_API_MODE !== 'api'`: *"Mode demo: data tersimpan di browser ini; kode dari perangkat atau browser lain tidak akan ditemukan sampai Backend tersedia."* | Usulan Tahap P1-3a (temuan UAT tracking lintas perangkat) | `PROPOSED` |
+| **FD-24** | Pemfilteran layanan antrean publik hanya untuk PMB dan Tata Usaha di lapisan UI (`src/constants/publicServices.js` pada `Home.jsx` dan `TakeQueue.jsx` tanpa mengubah `src/services`/`src/mocks`), serta penggantian input tanggal bebas di `Booking.jsx` menjadi pemilih tanggal berbasis slot tersedia 4 minggu dari `getAvailableSlots` (beserta pintasan tanggal terdekat). | Usulan Tahap P1-2 & P1-5 (temuan UAT layanan publik & ketersediaan booking) | `PROPOSED` |
