@@ -723,6 +723,17 @@
   color: var(--color-ink);
 }
 
+.demo-storage-note {
+  margin: 0 var(--space-5) var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-info-bg);
+  border: var(--border-w) solid var(--color-cobalt);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
 .ticket-confirmation {
   width: min(640px, 100%);
   margin: var(--space-3) auto 0;

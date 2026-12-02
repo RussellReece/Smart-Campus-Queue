@@ -11,6 +11,7 @@ import PageHeader from '../../components/ui/PageHeader.jsx'
 import TicketCard from '../../components/ui/TicketCard.jsx'
 import Timeline from '../../components/ui/Timeline.jsx'
 import usePolling from '../../hooks/usePolling.js'
+import { API_MODE } from '../../services/api.js'
 import {
   getLastTrackCode,
   getQueueStatus,
@@ -127,6 +128,12 @@ export default function TrackQueue() {
             }
             onRetry={refreshTicket}
           />
+          {API_MODE !== 'api' && (
+            <div className="demo-storage-note" role="note">
+              Mode demo: data tersimpan di browser ini; kode dari perangkat atau browser lain tidak
+              akan ditemukan sampai Backend tersedia.
+            </div>
+          )}
         </Card>
       ) : ticket ? (
         <div className="track-result track-result-grid" aria-live="polite">

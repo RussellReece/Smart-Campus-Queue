@@ -1,4 +1,4 @@
-import { Check, Clock3, Info, MapPin, UsersRound } from 'lucide-react'
+import { Check, Clock3, Copy, Info, MapPin, Share2, UsersRound } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { LoketIllustration } from '../../assets/illustrations/Illustrations.jsx'
@@ -100,6 +100,51 @@ export default function TakeQueue() {
     idempotencyKeyRef.current = createIdempotencyKey()
   }
 
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+
+  async function handleCopyTrackLink() {
+    if (!ticket?.ticket_code) return
+    const url = `${window.location.origin}/track/${ticket.ticket_code}`
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(url)
+        setToastMsg('Tautan pelacakan disalin')
+        return
+      }
+      const textarea = document.createElement('textarea')
+      textarea.value = url
+      textarea.setAttribute('readonly', '')
+      textarea.className = 'sr-only'
+      document.body.appendChild(textarea)
+      textarea.select()
+      const copied = document.execCommand('copy')
+      document.body.removeChild(textarea)
+      setToastMsg(
+        copied
+          ? 'Tautan pelacakan disalin'
+          : `Salin manual tautan: ${url}`,
+      )
+    } catch {
+      setToastMsg(`Gagal menyalin otomatis. Salin kode lacak: ${ticket.ticket_code}`)
+    }
+  }
+
+  async function handleShareTrackLink() {
+    if (!ticket?.ticket_code || !canShare) return
+    const url = `${window.location.origin}/track/${ticket.ticket_code}`
+    try {
+      await navigator.share({
+        title: `Tiket Antrean ${ticket.display_number} — Smart Campus`,
+        text: `Pantau status antrean ${ticket.display_number} (${ticket.service_name}) dengan kode lacak ${ticket.ticket_code}.`,
+        url,
+      })
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        setToastMsg('Gagal membagikan tautan. Gunakan tombol Salin tautan pelacakan.')
+      }
+    }
+  }
+
   const nameError = fieldErrors.guest_name ? fieldErrors.guest_name[0] : ''
   const contactError = fieldErrors.contact ? fieldErrors.contact[0] : ''
 
@@ -163,6 +208,14 @@ export default function TakeQueue() {
               <Link className="button button-primary" to={`/track/${ticket.ticket_code}`}>
                 Pantau Antrean
               </Link>
+              <Button variant="outline" onClick={handleCopyTrackLink}>
+                <Copy size={15} /> Salin tautan pelacakan
+              </Button>
+              {canShare && (
+                <Button variant="outline" onClick={handleShareTrackLink}>
+                  <Share2 size={15} /> Bagikan
+                </Button>
+              )}
               <Button
                 variant="outline"
                 onClick={() => {
