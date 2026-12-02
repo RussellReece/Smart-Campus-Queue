@@ -229,6 +229,51 @@ for (const file of codeFiles) {
   })
 }
 
+// 7. Check no white-space: nowrap or fixed height on .button* controls (P1-1)
+for (const file of cssFiles) {
+  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/)
+  const stack = []
+  let headerBuf = ''
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim()
+    const currentSel = line.includes('{')
+      ? normalizeSelector(`${headerBuf} ${line.split('{')[0]}`)
+      : stack.length > 0
+        ? stack[stack.length - 1]
+        : ''
+
+    const isButtonControl =
+      currentSel
+        .replace(/:not\([^)]*\)/g, '')
+        .split(',')
+        .some((s) => /\.button(?![a-z0-9_-]*spinner)\b/.test(s.trim()))
+
+    if (isButtonControl) {
+      if (/white-space\s*:\s*nowrap/i.test(line)) {
+        errors.push(`[BUTTON_OVERFLOW] ${file}:${idx + 1} (${currentSel}): forbidden white-space: nowrap`)
+      }
+      const heightMatch = line.match(/(?<![a-z-])height\s*:\s*([^;]+)/i)
+      if (heightMatch && heightMatch[1].trim().toLowerCase() !== 'auto') {
+        errors.push(`[BUTTON_OVERFLOW] ${file}:${idx + 1} (${currentSel}): forbidden fixed height on .button*`)
+      }
+    }
+
+    const opens = (line.match(/\{/g) || []).length
+    const closes = (line.match(/\}/g) || []).length
+    if (opens > 0) {
+      const beforeBrace = normalizeSelector(`${headerBuf} ${line.split('{')[0]}`)
+      for (let i = 0; i < opens; i++) stack.push(beforeBrace)
+      headerBuf = ''
+    } else if (closes === 0 && trimmed && !trimmed.endsWith(';') && !trimmed.startsWith('/*')) {
+      headerBuf = `${headerBuf} ${trimmed}`
+    }
+    if (closes > 0) {
+      for (let i = 0; i < closes; i++) stack.pop()
+      headerBuf = ''
+    }
+  })
+}
+
 const uniqueSelectorCount = new Set(
   NAMED_PX_ALLOWLIST_BY_SELECTOR.map((e) => `${e.file}::${e.selector}`),
 ).size
@@ -244,5 +289,5 @@ if (errors.length > 0) {
   for (const err of errors) console.error(`  - ${err}`)
   process.exit(1)
 } else {
-  console.log('PASSED: 0 hex violations, 0 unlisted px, 0 undefined tokens, 0 forbidden UI APIs, 0 lecturer accept/reject, 0 decorative classes.')
+  console.log('PASSED: 0 hex violations, 0 unlisted px, 0 undefined tokens, 0 forbidden UI APIs, 0 lecturer accept/reject, 0 decorative classes, 0 button overflow rules.')
 }

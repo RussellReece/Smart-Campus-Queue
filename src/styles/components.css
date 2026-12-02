@@ -13,10 +13,16 @@
   color: var(--color-ink);
   box-shadow: var(--shadow-hard-sm);
   text-align: center;
+  white-space: normal;
+  overflow-wrap: break-word;
   max-width: 100%;
   transition: transform var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out),
     background-color var(--dur-fast) var(--ease-out);
+}
+
+.button svg {
+  flex-shrink: 0;
 }
 
 .button:hover:not(:disabled) {

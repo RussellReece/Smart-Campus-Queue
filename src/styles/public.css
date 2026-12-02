@@ -91,11 +91,19 @@
   min-height: var(--target-min);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
   font-size: var(--text-label);
   font-weight: 700;
+  text-align: center;
+  white-space: normal;
+  max-width: 100%;
   transition: transform var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.nav-login svg {
+  flex-shrink: 0;
 }
 
 .nav-login:hover {
@@ -483,6 +491,8 @@
 
 .service-card-footer {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   margin-top: auto;
   padding-top: var(--space-4);
   align-items: center;
@@ -503,11 +513,12 @@
   width: var(--space-2);
   border-radius: 50%;
   background: var(--color-success);
+  flex-shrink: 0;
 }
 
 .service-card-footer .closed-status i { background: var(--color-danger); }
 
-.service-card-footer > a {
+.service-card-footer > a:not(.button) {
   display: grid;
   place-items: center;
   width: var(--target-min);
