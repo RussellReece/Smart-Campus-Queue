@@ -5,6 +5,7 @@ import { LoketIllustration } from '../../assets/illustrations/Illustrations.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import ErrorState from '../../components/ui/ErrorState.jsx'
 import LoadingState from '../../components/ui/LoadingState.jsx'
+import { filterPublicServices } from '../../constants/publicServices.js'
 import { getActiveServices } from '../../services/queueService.js'
 
 export default function Home() {
@@ -13,7 +14,7 @@ export default function Home() {
     return {
       loading: false,
       error: res.ok ? '' : res.message || 'Gagal memuat daftar layanan.',
-      services: res.ok ? res.data || [] : [],
+      services: res.ok ? filterPublicServices(res.data || []) : [],
     }
   })
 
@@ -23,7 +24,7 @@ export default function Home() {
     setState({
       loading: false,
       error: res.ok ? '' : res.message || 'Gagal memuat daftar layanan.',
-      services: res.ok ? res.data || [] : [],
+      services: res.ok ? filterPublicServices(res.data || []) : [],
     })
   }
 

@@ -11,6 +11,7 @@ import PageHeader from '../../components/ui/PageHeader.jsx'
 import Stepper from '../../components/ui/Stepper.jsx'
 import TicketCard from '../../components/ui/TicketCard.jsx'
 import Toast from '../../components/ui/Toast.jsx'
+import { filterPublicServices } from '../../constants/publicServices.js'
 import { createQueueTicket, getActiveServices } from '../../services/queueService.js'
 import { formatTimeShort } from '../../utils/clock.js'
 
@@ -21,20 +22,29 @@ function createIdempotencyKey() {
 export default function TakeQueue() {
   const { pathname } = useLocation()
   const [searchParams] = useSearchParams()
-  const queryService = searchParams.get('service') || ''
+  const queryService = (searchParams.get('service') || '').trim().toLowerCase()
   const letterRef = searchParams.get('ref') || ''
-  const initialService =
-    queryService ||
-    (pathname.endsWith('/pmb') ? 'pmb' : pathname.endsWith('/tu') ? 'tu' : '')
 
   const [servicesState, setServicesState] = useState(() => {
     const res = getActiveServices()
     return {
       loading: false,
       error: res.ok ? '' : res.message || 'Gagal memuat daftar layanan.',
-      items: res.ok ? res.data || [] : [],
+      items: res.ok ? filterPublicServices(res.data || []) : [],
     }
   })
+
+  const services = servicesState.items
+  const routeService = pathname.endsWith('/pmb') ? 'pmb' : pathname.endsWith('/tu') ? 'tu' : ''
+  const requestedService = queryService || routeService
+  const isKnownPublicService =
+    !requestedService || services.some((s) => s.id === requestedService)
+  const unknownServiceMessage =
+    requestedService && !isKnownPublicService
+      ? `Layanan "${requestedService}" tidak tersedia untuk antrean publik tanpa login. Pilih Informasi PMB atau Tata Usaha.`
+      : ''
+  const defaultOpenService = services.find((s) => s.open)?.id || ''
+  const initialService = isKnownPublicService ? requestedService : defaultOpenService
 
   const [serviceId, setServiceId] = useState(initialService)
   const [guestName, setGuestName] = useState('')
@@ -46,7 +56,6 @@ export default function TakeQueue() {
   const [fieldErrors, setFieldErrors] = useState({})
   const idempotencyKeyRef = useRef(createIdempotencyKey())
 
-  const services = servicesState.items
   const selectedService = services.find((s) => s.id === serviceId) || null
   const currentStep = ticket ? 2 : serviceId ? 1 : 0
 
@@ -56,7 +65,7 @@ export default function TakeQueue() {
     setServicesState({
       loading: false,
       error: res.ok ? '' : res.message || 'Gagal memuat daftar layanan.',
-      items: res.ok ? res.data || [] : [],
+      items: res.ok ? filterPublicServices(res.data || []) : [],
     })
   }
 
@@ -172,9 +181,14 @@ export default function TakeQueue() {
         </section>
       ) : (
         <form className="card-panel queue-form" onSubmit={joinQueue} noValidate>
+          {unknownServiceMessage && (
+            <div className="inline-error" role="status">
+              <Info size={16} /> {unknownServiceMessage}
+            </div>
+          )}
           {letterRef && (
             <div className="inline-success" role="status">
-              <Check size={16} /> Mengambil antrean Tata Usaha dengan referensi surat:{' '}
+              <Check size={16} /> Keterangan referensi surat (hanya informasi):{' '}
               <strong>{letterRef}</strong>
             </div>
           )}
