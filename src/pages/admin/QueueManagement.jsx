@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import {
   Check,
   Clock3,
@@ -48,17 +49,28 @@ function computeNoShowCountdown(calledAt, noShowMinutes, nowMs) {
 }
 
 export default function QueueManagement() {
+  const [searchParams] = useSearchParams()
+  const initialStatus = searchParams.get('status') || 'all'
+  const initialSection = searchParams.get('section') || ''
   const [queues, setQueues] = useState(() => getQueues())
   const [counters, setCounters] = useState(() => getCounters())
   const [activeCounterId, setActiveCounterId] = useState(() => {
     const active = getCounters().find((c) => c.is_active)
     return active?.id || ''
   })
-  const [statusFilter, setStatusFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState(
+    ['all', 'waiting', 'called', 'serving', 'completed', 'skipped', 'cancelled'].includes(initialStatus)
+      ? initialStatus
+      : 'all'
+  )
   const [serviceFilter, setServiceFilter] = useState('all')
   const [dateFilter, setDateFilter] = useState('')
   const [confirmAction, setConfirmAction] = useState(null)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(
+    initialSection === 'counters'
+      ? 'Menampilkan panel loket: periksa loket aktif atau klik "Kelola Loket" untuk mengatur status.'
+      : ''
+  )
   const [error, setError] = useState('')
   const [historyTarget, setHistoryTarget] = useState(null)
   const [counterModal, setCounterModal] = useState(false)

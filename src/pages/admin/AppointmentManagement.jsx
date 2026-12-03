@@ -1,5 +1,6 @@
 import { CalendarDays, Check, Clock3, Download } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import DataTable from '../../components/ui/DataTable.jsx'
@@ -10,8 +11,14 @@ import { getAppointments } from '../../services/appointmentService.js'
 import { downloadCsv } from '../../utils/csvExport.js'
 
 export default function AppointmentManagement() {
+  const [searchParams] = useSearchParams()
+  const initialStatus = searchParams.get('status') || 'all'
   const [items] = useState(() => getAppointments())
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useState(
+    ['all', 'confirmed', 'completed', 'cancelled_by_student', 'cancelled_by_lecturer'].includes(initialStatus)
+      ? initialStatus
+      : 'all'
+  )
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
 

@@ -1,5 +1,6 @@
 import { Check, FileText, History } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import DataTable from '../../components/ui/DataTable.jsx'
@@ -11,9 +12,24 @@ import { getLetters, updateLetterStatus } from '../../services/letterService.js'
 import { formatTimeShort } from '../../utils/clock.js'
 
 export default function LetterManagement() {
+  const [searchParams] = useSearchParams()
+  const initialStatus = searchParams.get('status') || 'all'
   const [requests, setRequests] = useState(() => getLetters())
   const [notice, setNotice] = useState('')
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useState(
+    [
+      'all',
+      'submitted',
+      'processing',
+      'revision',
+      'ready_for_pickup',
+      'completed',
+      'rejected',
+      'cancelled_by_student',
+    ].includes(initialStatus)
+      ? initialStatus
+      : 'all'
+  )
   const [noteModal, setNoteModal] = useState(null)
   const [noteText, setNoteText] = useState('')
   const [historyTarget, setHistoryTarget] = useState(null)
