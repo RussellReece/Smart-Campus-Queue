@@ -49,7 +49,7 @@ function buildStudentAttentionItems(appointments, letters) {
       title: `Surat perlu revisi (${letter.id})`,
       description: letter.note || `${letter.type} memerlukan perbaikan sebelum diproses kembali.`,
       actionLabel: 'Kirim ulang',
-      actionTo: '/student/letters',
+      actionTo: `/student/letters?aksi=kirim-ulang&surat=${encodeURIComponent(letter.id)}`,
     })
   }
 

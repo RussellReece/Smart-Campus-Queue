@@ -60,7 +60,7 @@ describe('UAT 10.10 Regresi — Banner Student & Lecturer (P2-FIX)', () => {
     const bannerRegion = screen.getByRole('region', { name: 'Pemberitahuan penting' })
     expect(within(bannerRegion).getByText(/Surat perlu revisi \(SRT-2026-003\)/i)).toBeDefined()
     const cta = within(bannerRegion).getAllByRole('link', { name: /Kirim ulang/i })[0]
-    expect(cta.getAttribute('href')).toBe('/student/letters')
+    expect(cta.getAttribute('href')).toContain('/student/letters?aksi=kirim-ulang&surat=')
   })
 
   it('10.10b: Lecturer batalkan appointment di tab lain saat tab Student tersembunyi -> banner urgent muncul dan tetap tampil setelah toast ditutup', () => {

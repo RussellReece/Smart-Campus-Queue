@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, FileText, RefreshCw, Ticket } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { SuratIllustration } from '../../assets/illustrations/Illustrations.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
@@ -12,6 +12,7 @@ import Modal from '../../components/ui/Modal.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
 import Timeline from '../../components/ui/Timeline.jsx'
+import usePolling from '../../hooks/usePolling.js'
 import {
   cancelLetterByStudent,
   createLetter,
@@ -28,6 +29,7 @@ const letterTypes = [
 ]
 
 export default function LetterRequests() {
+  const location = useLocation()
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [letters, setLetters] = useState(() => {
@@ -42,9 +44,54 @@ export default function LetterRequests() {
   const [purposeError, setPurposeError] = useState('')
   const [notice, setNotice] = useState('')
   const [actionError, setActionError] = useState('')
+  const [liveAnnouncement, setLiveAnnouncement] = useState('')
   const [revisionTarget, setRevisionTarget] = useState(null)
   const [revisionPurpose, setRevisionPurpose] = useState('')
   const [revisionError, setRevisionError] = useState('')
+  const revisionTextareaRef = useRef(null)
+
+  const syncLetters = useCallback(() => {
+    try {
+      setLetters(getLetters())
+    } catch {
+      // Abaikan kegagalan sinkronisasi latar belakang
+    }
+  }, [])
+
+  usePolling(syncLetters, 10000, true, { syncStorageWhenHidden: true })
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    if (params.get('aksi') !== 'kirim-ulang') return
+
+    const freshLetters = getLetters()
+    setLetters(freshLetters)
+    const requestedId = params.get('surat')
+    const target = requestedId
+      ? freshLetters.find((item) => item.id === requestedId)
+      : freshLetters.find((item) => item.status === 'revision')
+
+    if (target && target.status === 'revision') {
+      setActionError('')
+      setRevisionTarget(target)
+      setRevisionPurpose(target.purpose || '')
+      setRevisionError('')
+      setLiveAnnouncement(`Formulir kirim ulang untuk surat ${target.id} dibuka.`)
+    } else {
+      setRevisionTarget(null)
+      const msg = requestedId
+        ? `Surat ${requestedId} ini tidak lagi perlu direvisi.`
+        : 'Surat ini tidak lagi perlu direvisi.'
+      setActionError(msg)
+      setLiveAnnouncement(msg)
+    }
+  }, [location.key, location.search])
+
+  useEffect(() => {
+    if (revisionTarget && revisionTextareaRef.current) {
+      revisionTextareaRef.current.focus()
+    }
+  }, [revisionTarget])
 
   function reload() {
     setLoading(true)
@@ -117,6 +164,10 @@ export default function LetterRequests() {
         title="Permintaan Surat Akademik"
         description="Ajukan surat keterangan, pantau riwayat status, kirim ulang revisi, atau ambil antrean Tata Usaha."
       />
+
+      <div className="sr-only" role="status" aria-live="polite">
+        {liveAnnouncement}
+      </div>
 
       {notice && (
         <div className="inline-success" role="status">
@@ -306,6 +357,7 @@ export default function LetterRequests() {
           >
             <textarea
               id="revision-purpose"
+              ref={revisionTextareaRef}
               value={revisionPurpose}
               onChange={(e) => setRevisionPurpose(e.target.value)}
               aria-invalid={Boolean(revisionError)}

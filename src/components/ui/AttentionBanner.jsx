@@ -1,6 +1,8 @@
 import { AlertTriangle, ArrowRight, Bell, Info } from 'lucide-react'
 import { Link } from 'react-router'
 
+let bannerActionSeq = 0
+
 const SEVERITY_META = {
   urgent: {
     label: 'Mendesak',
@@ -58,6 +60,7 @@ export default function AttentionBanner({ items = [] }) {
                   item.severity === 'urgent' ? 'button-primary' : 'button-outline'
                 } attention-banner-cta`}
                 to={item.actionTo}
+                state={{ actionTrigger: ++bannerActionSeq }}
               >
                 {item.actionLabel} <ArrowRight size={14} aria-hidden="true" />
               </Link>

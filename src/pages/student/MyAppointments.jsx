@@ -1,5 +1,5 @@
 import { CalendarPlus, Check, Clock3, History } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
 import { KalenderIllustration } from '../../assets/illustrations/Illustrations.jsx'
 import Button from '../../components/ui/Button.jsx'
@@ -11,6 +11,7 @@ import Modal from '../../components/ui/Modal.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
 import AppointmentCard from '../../components/ui/AppointmentCard.jsx'
+import usePolling from '../../hooks/usePolling.js'
 import {
   cancelAppointmentByStudent,
   getAppointments,
@@ -34,6 +35,16 @@ export default function MyAppointments() {
   const [error, setError] = useState('')
   const [cancelTarget, setCancelTarget] = useState(null)
   const [historyTarget, setHistoryTarget] = useState(null)
+
+  const syncAppointments = useCallback(() => {
+    try {
+      setItems(getAppointments())
+    } catch {
+      // Abaikan kegagalan sinkronisasi latar belakang
+    }
+  }, [])
+
+  usePolling(syncAppointments, 10000, true, { syncStorageWhenHidden: true })
 
   const visible =
     filter === 'all' ? items : items.filter((item) => item.status === filter)

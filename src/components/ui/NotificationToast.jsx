@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 
 const MIN_DURATION_MS = 10000
 const TICK_MS = 250
+let toastActionSeq = 0
 
 export default function NotificationToast({
   notification,
@@ -72,6 +73,7 @@ export default function NotificationToast({
             <Link
               className="button button-outline button-sm"
               to={notification.actionTo}
+              state={{ actionTrigger: ++toastActionSeq }}
               onClick={() => {
                 onAction?.(notification)
                 onDismiss?.(notification.id)

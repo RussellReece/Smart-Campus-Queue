@@ -3,7 +3,7 @@ import { ArrowUpRight, Bell, Check, CheckCheck, LayoutDashboard, LogOut, Menu, M
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { ROLE_NAVIGATION } from '../constants/navigation.js'
 import usePolling from '../hooks/usePolling.js'
-import { clearDemoUser } from '../services/authService.js'
+import { clearDemoUser, getDemoUser } from '../services/authService.js'
 import {
   getNotifications,
   markAllNotificationsRead,
@@ -19,6 +19,8 @@ import Sidebar, { NAV_ICONS } from './Sidebar.jsx'
 import ConfirmationDialog from './ui/ConfirmationDialog.jsx'
 import NotificationToast from './ui/NotificationToast.jsx'
 import Sheet from './ui/Sheet.jsx'
+
+let bellActionSeq = 0
 
 function resolveNotificationAction(notification, role) {
   const text = `${notification.title || ''} ${notification.message || ''}`
@@ -40,7 +42,9 @@ function resolveNotificationAction(notification, role) {
       return {
         severity: 'urgent',
         actionLabel: 'Kirim ulang',
-        actionTo: '/student/letters',
+        actionTo: letterRef
+          ? `/student/letters?aksi=kirim-ulang&surat=${encodeURIComponent(letterRef)}`
+          : '/student/letters?aksi=kirim-ulang',
       }
     }
     if (lower.includes('dibatalkan dosen') || lower.includes('cancelled_by_lecturer')) {
@@ -90,11 +94,18 @@ export default function DashboardLayout({ title, menus, userName, role }) {
     return initial
   })
   const [activeToast, setActiveToast] = useState(null)
+  const [sessionMismatchUser, setSessionMismatchUser] = useState(() => {
+    const current = getDemoUser()
+    return current && current.role !== role ? current : null
+  })
 
   const sheetTriggerRef = useRef(null)
   const loginPath = `/${role.toLowerCase()}/login`
 
   const syncNotifications = useCallback(() => {
+    const currentUser = getDemoUser()
+    setSessionMismatchUser(currentUser && currentUser.role !== role ? currentUser : null)
+
     const latest = getNotifications()
     setNotifications(latest)
 
@@ -244,6 +255,7 @@ export default function DashboardLayout({ title, menus, userName, role }) {
                           <div className="notif-item-footer">
                             <Link
                               to={actionMeta.actionTo}
+                              state={{ actionTrigger: ++bellActionSeq }}
                               className="text-link notif-item-link"
                               onClick={() => {
                                 if (isUnread) {
@@ -291,6 +303,26 @@ export default function DashboardLayout({ title, menus, userName, role }) {
         </header>
 
         <main id="portal-main-content" className="portal-content" tabIndex={-1}>
+          {sessionMismatchUser && (
+            <div className="attention-banner is-urgent" role="alert" aria-live="assertive" style={{ marginBottom: 'var(--space-4)' }}>
+              <div className="attention-banner-body">
+                <div className="attention-banner-head">
+                  <span className="attention-banner-badge">Sesi berubah</span>
+                  <strong className="attention-banner-title">
+                    Sesi demo di tab lain berubah menjadi {sessionMismatchUser.role}
+                  </strong>
+                </div>
+                <p className="attention-banner-desc">
+                  Mode demo berbagi satu kunci sesi di browser ini. Anda sedang melihat halaman{' '}
+                  {roleConfig.roleLabel}, sementara sesi aktif kini milik {sessionMismatchUser.name} (
+                  {sessionMismatchUser.role}).
+                </p>
+              </div>
+              <Link className="button button-sm button-primary attention-banner-cta" to={loginPath}>
+                Masuk ulang sebagai {roleConfig.roleLabel}
+              </Link>
+            </div>
+          )}
           <Outlet />
         </main>
       </div>

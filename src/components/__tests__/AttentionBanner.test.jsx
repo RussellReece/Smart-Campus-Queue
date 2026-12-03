@@ -57,7 +57,7 @@ describe('AttentionBanner pada Dashboard Student & Lecturer (P2)', () => {
     expect(pickupLink.getAttribute('href')).toBe('/queue?service=tu&ref=SRT-2026-010')
 
     const resubmitLink = screen.getByRole('link', { name: /Kirim ulang/i })
-    expect(resubmitLink.getAttribute('href')).toBe('/student/letters')
+    expect(resubmitLink.getAttribute('href')).toBe('/student/letters?aksi=kirim-ulang&surat=SRT-2026-011')
 
     const rebookLink = screen.getByRole('link', { name: /Booking ulang/i })
     expect(rebookLink.getAttribute('href')).toBe('/student/booking')
