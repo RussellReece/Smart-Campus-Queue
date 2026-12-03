@@ -1,7 +1,7 @@
 import { AlertTriangle, ArrowRight, CheckCircle2, RefreshCw } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
-import { AntreanIllustration } from '../../assets/illustrations/Illustrations.jsx'
+import { LoketIllustration } from '../../assets/illustrations/Illustrations.jsx'
 import Card from '../../components/ui/Card.jsx'
 import {
   Appointments14DaysChart,
@@ -93,7 +93,7 @@ export default function Dashboard() {
       ) : state.error ? (
         <Card className="content-card">
           <ErrorState
-            illustration={<AntreanIllustration />}
+            illustration={<LoketIllustration />}
             title="Gagal memuat dashboard Admin"
             description={state.error}
             onRetry={() => reload(true)}
@@ -102,7 +102,7 @@ export default function Dashboard() {
       ) : !summary || summary.is_empty ? (
         <Card className="content-card">
           <EmptyState
-            illustration={<AntreanIllustration />}
+            illustration={<LoketIllustration />}
             title="Belum ada data operasional"
             description="Data antrean, loket, surat, dan appointment masih kosong. Mulai dengan membuka loket atau mengelola layanan."
             action={
