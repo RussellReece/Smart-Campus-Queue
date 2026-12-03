@@ -1,5 +1,5 @@
 import { Check, FileText, History } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
@@ -8,6 +8,7 @@ import Modal from '../../components/ui/Modal.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
 import Textarea from '../../components/ui/Textarea.jsx'
+import usePolling from '../../hooks/usePolling.js'
 import { getLetters, updateLetterStatus } from '../../services/letterService.js'
 import { formatTimeShort } from '../../utils/clock.js'
 
@@ -16,6 +17,7 @@ export default function LetterManagement() {
   const initialStatus = searchParams.get('status') || 'all'
   const [requests, setRequests] = useState(() => getLetters())
   const [notice, setNotice] = useState('')
+  const [actionError, setActionError] = useState('')
   const [filter, setFilter] = useState(
     [
       'all',
@@ -34,19 +36,32 @@ export default function LetterManagement() {
   const [noteText, setNoteText] = useState('')
   const [historyTarget, setHistoryTarget] = useState(null)
 
+  const syncLetters = useCallback(() => {
+    setRequests(getLetters())
+  }, [])
+
+  usePolling(syncLetters, 10000, true, { syncStorageWhenHidden: true })
+
   const visible =
     filter === 'all' ? requests : requests.filter((r) => r.status === filter)
 
   function handleStatus(id, status, note = '') {
-    updateLetterStatus(id, status, note)
+    setActionError('')
+    const res = updateLetterStatus(id, status, note)
+    if (res && !res.ok) {
+      setActionError(res.message || 'Gagal memperbarui status surat.')
+      return false
+    }
     setRequests(getLetters())
     setNotice(`Status surat ${id} diperbarui menjadi ${status}.`)
+    return true
   }
 
   function handleNoteSubmit(e) {
     e.preventDefault()
     if (!noteModal) return
-    handleStatus(noteModal.id, noteModal.nextStatus, noteText)
+    const ok = handleStatus(noteModal.id, noteModal.nextStatus, noteText)
+    if (!ok) return
     setNoteModal(null)
     setNoteText('')
   }
@@ -181,6 +196,11 @@ export default function LetterManagement() {
       {notice && (
         <div className="inline-success" role="status">
           <Check size={16} /> {notice}
+        </div>
+      )}
+      {actionError && (
+        <div className="inline-error" role="alert">
+          {actionError}
         </div>
       )}
 

@@ -97,7 +97,7 @@ export default function Dashboard() {
     }
   }, [])
 
-  usePolling(refreshSummary, 10000, true)
+  usePolling(refreshSummary, 10000, true, { syncStorageWhenHidden: true })
 
   useEffect(() => {
     window.addEventListener('smartcampus-notifications-updated', refreshSummary)

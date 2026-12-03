@@ -17,7 +17,7 @@ import { getAvailableSlots } from '../../services/availabilityService.js'
 import { isAtLeastHoursAhead } from '../../utils/clock.js'
 
 const bookingLecturers = [
-  { id: 'LEC-001', name: 'Dr. Budi Santoso', department: 'Informatika' },
+  { id: 'LEC-001', name: 'Dr. Budi Santoso', department: 'Informatika · Akun demo Dosen' },
   ...lecturers,
 ]
 

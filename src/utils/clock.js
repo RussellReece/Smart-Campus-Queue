@@ -14,6 +14,12 @@ export function todayDateString() {
   return `${y}-${m}-${day}`
 }
 
+export function startOfTodayIso() {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  return d.toISOString()
+}
+
 export function formatReadableToday(locale = 'id-ID') {
   return new Date().toLocaleDateString(locale, {
     weekday: 'long',

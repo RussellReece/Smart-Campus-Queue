@@ -1,4 +1,4 @@
-import { nowIso } from '../utils/clock.js'
+import { nowIso, startOfTodayIso } from '../utils/clock.js'
 import { getAdapter } from './adapters/index.js'
 import { readDemoObject, writeDemoObject } from './demoStorage.js'
 
@@ -39,7 +39,7 @@ export function recordPortalLogin(role) {
   const existing = readDemoObject(key, null)
   const timestamp = nowIso()
   writeDemoObject(key, {
-    previous_login_at: existing?.current_login_at || existing?.previous_login_at || null,
+    previous_login_at: existing?.current_login_at || existing?.previous_login_at || startOfTodayIso(),
     current_login_at: timestamp,
   })
 }
@@ -47,7 +47,7 @@ export function recordPortalLogin(role) {
 export function getPreviousLoginAt(role) {
   const key = `${LAST_LOGIN_KEY_PREFIX}${role}`
   const existing = readDemoObject(key, null)
-  return existing?.previous_login_at || existing?.current_login_at || null
+  return existing?.previous_login_at || existing?.current_login_at || startOfTodayIso()
 }
 
 export function getToastSessionState(role) {

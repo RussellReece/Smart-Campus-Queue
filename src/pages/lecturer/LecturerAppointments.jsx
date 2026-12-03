@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Check } from 'lucide-react'
 import { KalenderIllustration } from '../../assets/illustrations/Illustrations.jsx'
 import AppointmentCard from '../../components/ui/AppointmentCard.jsx'
@@ -11,6 +11,7 @@ import LoadingState from '../../components/ui/LoadingState.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import SearchInput from '../../components/ui/SearchInput.jsx'
+import usePolling from '../../hooks/usePolling.js'
 import {
   cancelAppointmentByLecturer,
   completeAppointment,
@@ -42,6 +43,16 @@ export default function LecturerAppointments() {
   const [cancelTarget, setCancelTarget] = useState(null)
   const [cancelReason, setCancelReason] = useState('')
   const [cancelError, setCancelError] = useState('')
+
+  const syncAppointments = useCallback(() => {
+    try {
+      setAppointments(getAppointments())
+    } catch {
+      // Abaikan kegagalan sinkronisasi latar belakang
+    }
+  }, [])
+
+  usePolling(syncAppointments, 10000, true, { syncStorageWhenHidden: true })
 
   function reload() {
     setLoading(true)

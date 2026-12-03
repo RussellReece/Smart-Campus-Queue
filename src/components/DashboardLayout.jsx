@@ -119,7 +119,7 @@ export default function DashboardLayout({ title, menus, userName, role }) {
     }
   }, [role])
 
-  usePolling(syncNotifications, 10000, true)
+  usePolling(syncNotifications, 10000, true, { syncStorageWhenHidden: true })
 
   useEffect(() => {
     window.addEventListener('smartcampus-notifications-updated', syncNotifications)

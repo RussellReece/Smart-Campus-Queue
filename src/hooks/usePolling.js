@@ -1,6 +1,12 @@
 import { useEffect, useRef } from 'react'
 
-export default function usePolling(callback, intervalMs = 10000, enabled = true) {
+export default function usePolling(
+  callback,
+  intervalMs = 10000,
+  enabled = true,
+  options = {},
+) {
+  const syncStorageWhenHidden = Boolean(options?.syncStorageWhenHidden)
   const savedCallback = useRef(callback)
 
   useEffect(() => {
@@ -37,8 +43,14 @@ export default function usePolling(callback, intervalMs = 10000, enabled = true)
       }
     }
 
+    function handleWindowFocus() {
+      if (document.visibilityState === 'visible') {
+        savedCallback.current()
+      }
+    }
+
     function handleStorage(event) {
-      if (document.visibilityState !== 'visible') return
+      if (!syncStorageWhenHidden && document.visibilityState !== 'visible') return
       if (event.key === null || String(event.key).startsWith('smartcampus-')) {
         savedCallback.current()
       }
@@ -46,12 +58,14 @@ export default function usePolling(callback, intervalMs = 10000, enabled = true)
 
     start()
     document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('focus', handleWindowFocus)
     window.addEventListener('storage', handleStorage)
 
     return () => {
       stop()
       document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('focus', handleWindowFocus)
       window.removeEventListener('storage', handleStorage)
     }
-  }, [intervalMs, enabled])
+  }, [intervalMs, enabled, syncStorageWhenHidden])
 }

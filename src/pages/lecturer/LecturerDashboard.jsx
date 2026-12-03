@@ -11,21 +11,28 @@ import LoadingState from '../../components/ui/LoadingState.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import usePolling from '../../hooks/usePolling.js'
 import { getAppointments } from '../../services/appointmentService.js'
+import { getDemoUser } from '../../services/authService.js'
 import { getLecturerAvailability } from '../../services/availabilityService.js'
 import { getPreviousLoginAt } from '../../services/notificationSessionService.js'
 import { formatReadableToday, todayDateString } from '../../utils/clock.js'
 
-function loadLecturerData() {
-  const appointments = getAppointments()
-  const availability = getLecturerAvailability('LEC-001')
-  const previousLoginAt = getPreviousLoginAt('lecturer')
-  return { appointments, availability, previousLoginAt }
+function getActiveLecturerId() {
+  const user = getDemoUser()
+  return user?.role === 'lecturer' && user.id ? user.id : 'LEC-001'
 }
 
-function buildLecturerAttentionItems(appointments, previousLoginAt) {
+function loadLecturerData() {
+  const lecturerId = getActiveLecturerId()
+  const appointments = getAppointments()
+  const availability = getLecturerAvailability(lecturerId)
+  const previousLoginAt = getPreviousLoginAt('lecturer')
+  return { lecturerId, appointments, availability, previousLoginAt }
+}
+
+function buildLecturerAttentionItems(appointments, previousLoginAt, lecturerId = 'LEC-001') {
   const newBookings = appointments.filter((appt) => {
     if (appt.status !== 'confirmed') return false
-    if (appt.lecturer_id && appt.lecturer_id !== 'LEC-001') return false
+    if (appt.lecturer_id && appt.lecturer_id !== lecturerId) return false
     const createdAt = appt.status_history?.[0]?.at || appt.created_at || ''
     if (!createdAt || !previousLoginAt) return false
     return Date.parse(createdAt) > Date.parse(previousLoginAt)
@@ -77,7 +84,7 @@ export default function LecturerDashboard() {
     }
   }, [])
 
-  usePolling(refreshData, 10000, true)
+  usePolling(refreshData, 10000, true, { syncStorageWhenHidden: true })
 
   useEffect(() => {
     window.addEventListener('smartcampus-notifications-updated', refreshData)
@@ -91,7 +98,11 @@ export default function LecturerDashboard() {
 
   const todayIso = todayDateString()
   const todayReadable = formatReadableToday('id-ID').toUpperCase()
-  const attentionItems = buildLecturerAttentionItems(state.appointments, state.previousLoginAt)
+  const attentionItems = buildLecturerAttentionItems(
+    state.appointments,
+    state.previousLoginAt,
+    state.lecturerId,
+  )
   const confirmed = state.appointments
     .filter((a) => a.status === 'confirmed')
     .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
