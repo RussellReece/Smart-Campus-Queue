@@ -1,298 +1,235 @@
 # Progress dan Alur Sistem Smart Campus
 
-Dokumen ini mencatat perjalanan pengembangan Smart Campus dari struktur awal hingga kondisi terbaru. Gunakan bagian kronologi untuk memahami keputusan dan konteks perubahan, lalu lihat bagian arsitektur, route, dan alur untuk kondisi implementasi saat ini.
+Dokumen ini merupakan **konteks utama menyeluruh** (tujuan proyek, kronologi dari awal hingga sekarang, arsitektur aktual, peta route, aturan bisnis, status bukti, dan pekerjaan tersisa) bagi **AI generatif lain maupun pengembang baru** yang melanjutkan repositori `smart-campus-frontend`.
 
-Pembaruan terakhir: 2026-11-24.
+> **Pembaruan terakhir:** 2026-12-03 · **Commit acuan:** `264e1ed` (Tahap P2 selesai) · **Fase Proyek:** **FRONTEND** (Backend Laravel belum dimulai sebelum ada entri `FE-FREEZE` berstatus `APPROVED` di `docs/FLOW_DECISIONS.md`).
 
-## Kronologi perkembangan
+---
 
-### Tahap 1 — Fondasi frontend dan fitur layanan
+## 1. Tujuan Proyek & Ruang Lingkup
 
-Pengembangan dimulai dengan React + Vite dan pembagian file awal:
+**Smart Campus Queuing System** adalah aplikasi web responsif untuk mengelola layanan tatap muka dan akademik kampus secara terpadu pada satu portal, mencakup:
 
-- Komponen bersama: `Navbar`, `Sidebar`, `PageHeader`, `StatusBadge`, serta folder `components/ui`.
-- Layout terpisah untuk area publik, student, dan admin.
-- Halaman publik: Home, pengambilan antrean, dan pelacakan antrean.
-- Halaman student: login, dashboard, booking, appointment, dan permintaan surat.
-- Halaman admin: dashboard, manajemen antrean, jadwal, appointment, dan surat.
-- Data awal dikelola melalui mocks dan client API disiapkan di `services/api.js`.
+1. **Area Publik (tanpa login):** Informasi layanan antrean publik (**Informasi PMB** dan **Tata Usaha** saja), pengambilan tiket antrean, pelacakan status tiket berbasis `ticket_code` acak 8 karakter (tanpa menampilkan nama/kontak), dan layar lobi (`/display`).
+2. **Portal Mahasiswa (`/student/*`):** Ringkasan aktivitas & notifikasi penting (`AttentionBanner`), booking konsultasi dosen berbasis ketersediaan slot konkret 4 minggu, manajemen appointment (pembatalan ≥ 2 jam & reschedule), serta pengajuan/revisi/pembatalan surat keterangan aktif (tanpa upload lampiran di v1).
+3. **Portal Dosen (`/lecturer/*`):** Ringkasan bimbingan hari ini & banner booking baru sejak login terakhir, pengaturan aturan ketersediaan mingguan (`AvailabilityRule`) + pengecualian libur (`AvailabilityException`), daftar appointment (hanya **Selesaikan** dan **Batalkan dengan alasan wajib** — dosen tidak menerima/menolak), serta daftar mahasiswa bimbingan.
+4. **Portal Admin (`/admin/*`):** Dashboard operasional real-time (**Perlu tindakan** berfilter, **Ringkasan hari ini**, **5 grafik SVG/CSS buatan sendiri** dengan toggle tabel), kendali antrean & Counter (maks 1 tiket aktif per Counter, recall maks 2x, timer no-show, skip, requeue maks 1x), manajemen jadwal dosen, manajemen appointment lintas dosen, pemrosesan surat keterangan aktif, manajemen pengguna, pengaturan sistem, serta ekspor CSV antrean & appointment.
+5. **Kesiapan Integrasi Backend:** Service layer terpisah dengan dua adapter berantarmuka identik (`demo.js` berbasis `localStorage` dan `http.js` berbasis Sanctum SPA cookie HttpOnly) serta kontrak OpenAPI 3.0.3 (`docs/openapi.yaml`, `docs/API_CONTRACT.md`, dan 10 fixture JSON di `docs/fixtures/`).
 
-Fitur demo antrean, booking, dan surat menggunakan data browser. UI dibuat responsif. Build pernah berhasil dan alur pembuatan/pelacakan tiket, booking, serta permintaan surat pernah diperiksa di browser. Pada validasi awal, lint sempat terhalang kebijakan Windows yang memblokir native module Oxlint; validasi lint terbaru berhasil dijalankan (lihat bagian Verifikasi).
+### Di Luar Ruang Lingkup (Out-of-Scope v1)
+- Kode Backend Laravel, migrasi, skema database (fase berikutnya setelah `FE-FREEZE`).
+- WhatsApp, SMS, push eksternal, pengiriman email nyata (Backend mengirim email; Frontend hanya mengumpulkan email opsional & menampilkan `delivery_status`).
+- Impor Excel/CSV massal, broadcast, modul Outreach (v2), upload lampiran surat, tanda tangan digital/QR verifikasi, pembayaran, SSO, kalender eksternal, video call, aplikasi native.
+- Pustaka grafik eksternal, toggle dark theme UI (token `[data-theme="dark"]` sudah ada di `tokens.css`, namun belum diaktifkan).
+- Item TBD SRS yang belum boleh diasumsikan: **OQ-02** (field wajib PMB vs TU; sementara memakai baseline v1: nama wajib, kontak opsional) dan **OQ-09** (pemroses surat selain Admin; sementara hanya Admin).
 
-### Tahap 2 — Catatan konteks untuk pengembangan lanjutan
+---
 
-Atas permintaan pengguna, dibuat dan diperbarui `docs/PROGRES_DAN_ALUR_SISTEM.md` supaya AI/pengembang berikutnya mengetahui route, alur local storage, hasil validasi, serta pekerjaan yang masih tersisa. Dokumen ini sekarang juga memuat kronologi tahap demi tahap.
+## 2. Hierarki Sumber Kebenaran & Aturan Wajib AI
 
-### Tahap 3 — Restrukturisasi ke pemisahan role dan route
+Setiap agen AI wajib membaca dan mematuhi urutan prioritas berikut (detail lengkap ada di `AGENTS.md`):
 
-Struktur aplikasi kemudian diubah mengikuti arah baru yang diminta:
+1. `AGENTS.md` — aturan kerja, batasan ruang lingkup, aturan kode, dan format laporan akhir (A–F).
+2. `docs/FLOW_DECISIONS.md` — **hanya** entri berstatus `APPROVED` yang mengikat; agen hanya boleh menambahkan entri baru berstatus `PROPOSED`.
+3. `docs/SRS.md` v1.2 — kebutuhan fungsional, aturan bisnis, status, dan acceptance test `AT-01..AT-24`.
+4. `docs/sequences/` (PlantUML v1.2) — urutan langkah proses `SEQ-1..SEQ-6`.
+5. `docs/STYLE_GUIDE.md` v2.1 (**"Papan Panggil"**) dan `docs/style-guide.html` — sumber tunggal tampilan (menggantikan SRS Bagian 6.1 & 6.2).
+6. `docs/ROADMAP.md`, `docs/TRACEABILITY.md`, `docs/UAT_CHECKLIST.md`.
+7. `docs/PROGRES_DAN_ALUR_SISTEM.md` (file ini) — konteks kronologis & status implementasi aktual; bila ragu, selalu cocokkan dengan kode.
 
-- Menambahkan `routes/AppRoutes.jsx` sebagai konfigurasi route terpusat.
-- Memusatkan pemasangan `BrowserRouter` di `main.jsx`; `App.jsx` hanya merender route.
-- Menambahkan `DashboardLayout` bersama dan layout student, lecturer, serta admin.
-- Menambahkan komponen UI bersama `Button`, `Card`, `PageHeader`, dan `StatusBadge`.
-- Menambahkan halaman login demo per role, data pengguna demo, dashboard lecturer, dan `NotFound`.
-- Mempertahankan halaman fitur yang sudah berjalan meskipun beberapa tidak tercantum di struktur target, supaya alur antrean, booking, surat, dan manajemen admin tidak hilang.
+### Larangan Teknis Ketat (Diverifikasi oleh `npm run check:rules`)
+- **Dilarang hex warna mentah** di luar `src/styles/tokens.css`.
+- **Dilarang nilai `px` mentah** di CSS di luar `tokens.css`, kecuali `0`/`1px`/`-1px`, breakpoint `@media` (`639`/`640`/`899`/`900`/`1023`/`1024`), dan 31 selector bernama pada allowlist resmi di `scripts/check-compliance.mjs` & `docs/STYLE_GUIDE.md`. Jangan melonggarkan allowlist untuk menyiasati error.
+- **Dilarang `localStorage`, `fetch(`, `new Date(`, `Date.now(`** di dalam `src/pages/` maupun `src/components/` — seluruh storage lewat `src/services/` dan tanggal/waktu lewat `src/utils/clock.js`.
+- **Dilarang `white-space: nowrap` atau `height` tetap** pada `.button*`.
+- **Dilarang tombol `Terima`/`Tolak`** pada halaman Lecturer (`src/pages/lecturer/`).
+- **Dilarang kelas dekoratif** (`stat-violet`, `stat-peach`, `welcome-art`, `welcome-sun`, `floating-card`, `hero-orbit`); ilustrasi SVG (`LoketIllustration`, `KalenderIllustration`, `SuratIllustration`) hanya untuk `EmptyState`, `ErrorState`, dan `NotFound`.
+- **Aturan kejujuran bukti:** Jangan pernah mengklaim *"Lulus"* atau *"Terverifikasi browser"* tanpa eksekusi nyata di browser; hasil Vitest selalu diberi label **`Terverifikasi uji unit (jsdom)`**.
 
-### Tahap 4 — Pemeriksaan file baru dan perbaikan struktur
+---
 
-Pemeriksaan menemukan masalah yang perlu dibereskan selama migrasi:
+## 3. Kondisi Terbaru & Status Bukti (3 Des 2026)
 
-- Duplikasi deklarasi/export di `App.jsx` dan deklarasi layout.
-- Import komponen yang memakai backslash Windows sebagai bagian dari module specifier.
-- Lokasi komponen `PageHeader` dan `StatusBadge` yang perlu diarahkan ke `components/ui`.
+| Aspek | Kondisi Aktual di Kode (`264e1ed`) | Status Bukti |
+|---|---|---|
+| **Compliance rules (`npm run check:rules`)** | **PASSED** — 102 file sumber diperiksa (7 CSS, 59 UI); `Named px allowlist selectors: 31`; 0 hex, 0 unlisted px, 0 undefined token, 0 forbidden API, 0 lecturer accept/reject, 0 decorative class, 0 button overflow rule. | Terverifikasi kode |
+| **Unit test (`npm test`)** | **22/22 file lulus, 41/41 tes lulus** (Vitest + Testing Library + jsdom). | Terverifikasi uji unit (jsdom) |
+| **Build produksi (`npm run build`)** | **Lolos** (4,29 dtk) — CSS `86,51 kB` (gzip `13,24 kB`) vs baseline `60,49 kB` (gzip `11,56 kB`); JS `532,43 kB` (gzip `156,69 kB`) vs baseline `476,82 kB` (gzip `142,54 kB`). | Terverifikasi kode |
+| **Lint (`npm run lint` / `oxlint`)** | Tidak dapat dijalankan di sandbox agen karena kebijakan Windows Application Control memblokir `oxlint.win32-x64-msvc.node`. Harus dijalankan pemilik proyek di terminal lokal. | Belum diuji (sandbox terblokir OS) |
+| **UAT Browser Nyata (`docs/UAT_CHECKLIST.md`)** | Pemilik proyek baru menjalankan uji manual parsial sebelum P1 (yang melahirkan 6 temuan P1). Uji UAT penuh (Fase 3A termasuk `Booking.jsx` & `MyAppointments.jsx`, Gelombang C1, Tahap P1 baris `10.1`–`10.6`, Tahap P2 baris `10.7`–`10.10`, responsif 320–1440px, zoom 150%, keyboard, reduced motion) **belum selesai dijalankan di browser nyata**. | Belum diuji di browser |
+| **Integritas file terproteksi (`adc362f..HEAD`)** | `src/routes/AppRoutes.jsx`, `src/constants/status.js`, `src/components/auth/RequireRole.jsx`: **0 file berubah**. `src/services/*` & `src/mocks/*`: hanya penambahan read-only & seed 7 hari pada P2 dengan **0 baris terhapus** (`git diff --numstat` kolom terhapus = `0` pada 6 file). | Terverifikasi kode |
+| **Keputusan di `docs/FLOW_DECISIONS.md`** | `FD-01..FD-07` (`RESOLVED`), `FD-08`, `FD-10..FD-18` (`APPROVED`), `FD-09` (`OPEN`), `FD-19..FD-27` (`PROPOSED`, menunggu persetujuan pemilik proyek). | Tercatat |
 
-Masalah tersebut diperbaiki. Dashboard student/admin memakai entry bernama baru yang menggunakan kembali dashboard lama. Route lama dan alias tetap disediakan agar fitur yang sebelumnya sudah ada tetap dapat diakses.
+---
 
-### Tahap 5 — Penggabungan alternatif Home
+## 4. Kronologi Lengkap Perkembangan (Dari Awal Hingga Sekarang)
 
-Alternatif Home yang sebelumnya dikomentari digabungkan dengan Home yang sudah ada, bukan mengganti seluruh konteks desain lama. Hasilnya mempertahankan struktur visual utama sambil memakai konten Indonesia, informasi layanan PMB dan Tata Usaha, serta tautan untuk memilih layanan dan mengecek antrean. Route PMB/TU mengarahkan ke form antrean dengan layanan terkait sudah terpilih.
+### Tahap Awal (Tahap 1–6 — Fondasi Prototipe)
+- Dibangun aplikasi awal React + Vite dengan pemisahan layout publik, student, dan admin, komponen bersama awal, data demo lokal (`campusflow-*` pada versi awal), lalu direstrukturisasi ke route terpusat `src/routes/AppRoutes.jsx`, pemasangan `BrowserRouter` di `main.jsx`, `DashboardLayout` bersama, akun demo per peran, dan halaman `NotFound`.
 
-### Tahap 6 — Validasi dan pembaruan terbaru
+### Tahap Refactor Design System v1 & Alur Bisnis (18 Nov 2026)
+- Memperkenalkan arsitektur CSS modular (`tokens.css`, `global.css`, `components.css`, `forms.css`, `public.css`, `dashboard.css`, `responsive.css`), komponen UI reusable (`Button`, `Card`, `Input`, `Select`, `Textarea`, `Modal`, `ConfirmationDialog`, `EmptyState`, `LoadingState`, `DataTable`, `SearchInput`), serta melengkapi seluruh halaman Lecturer & Admin yang sebelumnya placeholder.
+- Menstandarkan peta status terpusat (`src/constants/status.js`), memindahkan prefix storage ke `smartcampus-`, memisahkan `display_number` dan `ticket_code` 8 karakter, menambahkan `usePolling`, `clock.js`, dan guard `RequireRole`.
 
-- Route publik, PMB, login/dashboard demo, dan beberapa alur layanan diperiksa melalui browser.
-- Build produksi berhasil setelah perubahan terakhir.
-- Lint berhasil dijalankan; peringatan purity `Date` di dashboard lecturer yang baru ditambahkan ditangani dengan memindahkan nilai tanggal ke scope modul.
-- Masih ada lima peringatan purity dari pemanggilan `Date` pada halaman lama; rinciannya ada di bagian Verifikasi.
-- README dilengkapi kembali dengan instruksi menjalankan aplikasi, route utama, akun demo, dan batasan backend.
+### Fase B, C, & Penyelarasan SRS v1.2 (23–24 Nov 2026)
+- Memisahkan service layer ke pola adapter (`src/services/adapters/demo.js` dan `http.js`, dipilih via `VITE_API_MODE=demo|api`) dengan bentuk data `snake_case` SRS Bagian 12, `StatusHistory`, serta penanganan Sanctum SPA (`withCredentials`, `/sanctum/csrf-cookie`, retry 1x pada `419`, normalisasi `401/403/404/409/422/429/5xx`).
+- Melengkapi seluruh aturan bisnis `SEQ-1..SEQ-6`: `QueueDailySequence`, `idempotency_key`, 1 tiket aktif per Counter, recall maks 2x, timer no-show, requeue maks 1x, slot konkret 4 minggu dari `AvailabilityRule` & `AvailabilityException`, pembatalan Student ≥ 2 jam, penutupan slot terbooking Lecturer dengan alasan wajib, alur revisi/siap-ambil surat, dan CSV export.
+- Menyusun `docs/API_CONTRACT.md`, `docs/openapi.yaml` (OpenAPI 3.0.3), 9 fixture awal di `docs/fixtures/`, `docs/TRACEABILITY.md`, dan `docs/FLOW_TESTS.md`.
+- Menutup temuan audit lama: **0** akses `localStorage`/`new Date()` langsung di komponen UI.
 
-## Kondisi terbaru
+### Migrasi Design System ke Style Guide v2.1 "Papan Panggil" — Fase 1, 2, & 3A (24 Nov – 1 Des 2026)
+- Mengganti desain visual lama (palet hijau DM Sans/Manrope) ke **Style Guide v2.1 ("Papan Panggil")** (`FD-08`..`FD-16` `APPROVED`): palet tinta/kertas/cobalt/teal/call-amber, tipografi `Archivo` (variable `wdth,wght`) + `Instrument Sans` via Google Fonts, plain CSS murni tanpa `@import "tailwindcss"` di `src/index.css` (penghapusan paket npm Tailwind dijadwalkan di C3), komponen `BoardPanggil`, `TicketCard`, `AppointmentCard`, `SlotChip`, `Stepper`, `Field`, `Timeline`, `Sheet`, dan `Toast`, serta halaman pratinjau `/dev/style-guide` khusus DEV.
+- Merombak navigasi responsif: Navbar publik memakai burger + `Sheet` di `< 900px`; portal memakai sidebar `240px` (`≥ 1024px`), icon rail `64px` (`640–1023px`), dan bottom-nav (`< 640px`, maks 4 item; Admin memakai tombol "Lainnya" → `Sheet` 7 menu tanpa burger topbar; Student/Lecturer memakai 4 item langsung + burger akun).
+- Menambahkan skrip kepatuhan otomatis `scripts/check-compliance.mjs` (`npm run check:rules`) dengan allowlist `px` berbasis selector (31 selector) dan memasang rangkaian uji unit Vitest + jsdom (`FD-17`, `FD-18` `APPROVED`).
+- Menerapkan Style Guide v2.1 ke halaman publik (`Home`, `TakeQueue`, `TrackQueue`, `LobbyDisplay`, `PortalLogin`, `NotFound`) serta `Booking` & `MyAppointments` (`5f2366f`, status: diterima, belum diuji browser).
 
-- Frontend React + Vite memakai pemisahan route kanonik tanpa alias ganda: Publik (`/`, `/queue`, `/track`, `/track/:code`, `/display`), Student (`/student/*`), Lecturer (`/lecturer/*`), Admin (`/admin/*`), serta `NotFound` (`*`).
-- Route portal dilindungi `RequireRole` (`src/components/auth/RequireRole.jsx`) dalam mode demo (`VITE_API_MODE=demo|api`).
-- Seluruh halaman Student, Lecturer (`/lecturer/availability`, `/lecturer/appointments`, `/lecturer/students`), dan Admin (`/admin/users`, `/admin/settings`, `/admin/queues`, `/admin/schedules`, `/admin/appointments`, `/admin/letters`) sudah diimplementasikan dan tidak lagi memakai placeholder.
-- Seluruh service menggunakan arsitektur adapter (`src/services/adapters/demo.js` dan `http.js`) dengan data `snake_case`, `StatusHistory`, serta util `src/utils/clock.js`.
-- **Status Verifikasi Browser (Jujur)**: Pengujian interaktif langsung di browser (320/390/768/1280/1440px, keyboard, focus, reduced motion, dan screenshot) **belum dilakukan** pada sesi sebelumnya karena Chrome DevTools (`DevToolsActivePort`) tidak terhubung. Seluruh status di `FLOW_TESTS.md` dan `TRACEABILITY.md` saat ini berstatus `Terverifikasi kode` atau `Belum diuji`.
+### Gelombang C1 — Konsistensi Portal Student & Lecturer (1 Des 2026)
+- Memperbarui `DataTable` (wadah `.scroll`, header lengket, kolom angka rata kanan, rollback + `actionError` saat aksi baris gagal), `student/Dashboard.jsx` (data nyata dari service, `AppointmentCard`, `StatusBadge`, `EmptyState`), `LetterRequests.jsx` (`Field`, `Timeline`, banner revisi), `LecturerDashboard.jsx`, `LecturerAvailability.jsx` (`SlotChip` 5-state), `LecturerAppointments.jsx` (hanya Selesaikan & Batalkan dengan alasan wajib), dan `LecturerStudents.jsx` (`DataTable` + modal riwayat).
 
-## Struktur utama
+### Tahap P1 — Perbaikan 6 Temuan UAT Parsial Pemilik Proyek (2 Des 2026, commit `e1a12ca`..`5862926`)
+1. **P1-1 Tombol:** Memperbaiki aturan CSS `.service-card-footer > a` yang sebelumnya menyusutkan tombol `"Ambil antrean"` menjadi `44×44px` hingga teks meluap; menambahkan aturan `check:rules` yang melarang `white-space: nowrap` & fixed `height` pada `.button*`.
+2. **P1-2 Layanan publik:** Memfilter `/` dan `/queue` di lapisan UI (`src/constants/publicServices.js`) agar hanya **Informasi PMB** dan **Tata Usaha** yang tampil tanpa login; menangani `?service=` tak dikenal dan menjaga `?ref=` sebagai catatan referensi tanpa field NIM.
+3. **P1-3 Tracking & mode demo:** Menambahkan catatan eksplisit mode demo `localStorage` pada `/track` saat kode tidak ditemukan (`VITE_API_MODE !== 'api'`), serta tombol **"Salin tautan pelacakan"** (Clipboard API + fallback) dan **"Bagikan"** (Web Share API kondisional) pada `TicketCard` di `/queue`.
+4. **P1-4 `/display` & `usePolling`:** Menambahkan tautan **"Kembali ke beranda"** permanen di `/display`, indikator status koneksi nyata + `"Diperbarui HH:MM"`, dan sinkronisasi real-time antar-tab via `window` `'storage'` event (`smartcampus-*`) di `src/hooks/usePolling.js`.
+5. **P1-5 Booking berbasis ketersediaan:** Mengganti input tanggal bebas di `Booking.jsx` menjadi pemilih tanggal yang hanya menampilkan tanggal dengan slot tersedia valid (rentang 4 minggu, bebas exception, ≥ 2 jam, bebas bentrok) beserta pintasan tanggal terdekat.
+6. **P1-6 Sidebar sticky & scrollable:** Membuat `.portal-sidebar` sticky (`height: 100dvh; overflow-y: auto; overscroll-behavior: contain`) di desktop dan icon rail tablet dengan blok bawah `"Kembali ke beranda"` + `"Keluar"` menempel di bawah dan `scroll-margin` untuk fokus keyboard.
+7. **P1-7 Dokumen:** Menambahkan Bagian 10 (`10.1`–`10.6`) ke `docs/UAT_CHECKLIST.md` dan `FD-21`..`FD-24` (`PROPOSED`) ke `docs/FLOW_DECISIONS.md`.
+
+### Tahap P2 — Dashboard Admin, Notifikasi Penting, & Pengelolaan Notifikasi (3 Des 2026, commit `0b92702`..`264e1ed`)
+1. **Agregat baca-saja & kontrak API:** Menambahkan seed riwayat 6 hari (`src/mocks/adminDashboardSeed.js`), `getAdminDashboardSummary` & `markNotificationRead` di `dashboardService.js`, `notificationSessionService.js`, `demo.js`, dan `http.js` (0 baris terhapus), serta `GET /api/admin/dashboard` (`PROPOSED`) di `API_CONTRACT.md`, `openapi.yaml`, dan `docs/fixtures/admin_dashboard.json`.
+2. **Admin Dashboard (`/admin/dashboard`):** Mengganti dashboard lama dengan urutan ponsel **Perlu tindakan** (6 kondisi nyata dengan tautan berfilter ke `/admin/queues`, `/admin/letters`, `/admin/appointments`; kosong: *"Tidak ada yang perlu ditindak."*) → **Ringkasan hari ini** (4 angka bermakna tanpa ikon dekoratif/kartu pastel) → **5 Grafik SVG/CSS buatan sendiri** (`DashboardChart.jsx`, tanpa pustaka grafik baru, lengkap dengan `<figure>`, `<figcaption>`, `role="img"`, pola + warna token, dan tombol **"Lihat sebagai tabel"**), serta state loading, empty (tanpa angka palsu), dan error.
+3. **Notifikasi penting & pengelolaan notifikasi:** Menambahkan `AttentionBanner` persisten (`role="alert"` khusus mendesak, `role="status"` lainnya) pada dashboard Student (surat siap diambil, revisi, appointment dibatalkan dosen) dan Lecturer (booking baru sejak login terakhir); menambahkan `NotificationToast` non-blokir pada `DashboardLayout` (polling 10 detik + `storage` event, durasi ≥ 10 detik, jeda saat hover/fokus, 1 per kejadian, deduplikasi sesi via `sessionStorage`); meningkatkan popover Bell (label screen reader jumlah belum dibaca + tombol **"Tandai dibaca"** per item dan **"Tandai semua dibaca"**).
+4. **Tes & Dokumen:** Menambahkan 4 file uji unit baru (`AdminDashboard`, `AttentionBanner`, `NotificationToast`, `dashboardService` — total kini 22 file / 41 tes lulus), baris `10.7`–`10.10` di `UAT_CHECKLIST.md`, dan `FD-25`..`FD-27` (`PROPOSED`) di `FLOW_DECISIONS.md`.
+
+---
+
+## 5. Struktur Direktori Aktual
 
 ```text
-src/
-├── assets/
-├── components/
-│   ├── ui/
-│   │   ├── Button.jsx
-│   │   ├── Card.jsx
-│   │   ├── PageHeader.jsx
-│   │   ├── PortalLogin.jsx
-│   │   ├── PlaceholderPage.jsx
-│   │   └── StatusBadge.jsx
-│   ├── DashboardLayout.jsx
-│   ├── Navbar.jsx
-│   └── Sidebar.jsx
-├── layouts/
-│   ├── AdminLayout.jsx
-│   ├── LecturerLayout.jsx
-│   ├── PublicLayout.jsx
-│   └── StudentLayout.jsx
-├── mocks/
-│   ├── appointmentData.js
-│   ├── lecturerData.js
-│   ├── queueData.js
-│   └── userData.js
-├── pages/
-│   ├── admin/
-│   ├── lecturer/
-│   ├── public/
-│   └── student/
-├── routes/
-│   └── AppRoutes.jsx
-├── services/
-│   ├── api.js
-│   └── demoStorage.js
-├── App.jsx
-├── App.css
-├── index.css
-└── main.jsx
+smart-campus-frontend/
+├── docs/
+│   ├── API_CONTRACT.md              # Kontrak REST API (termasuk PROPOSED)
+│   ├── FLOW_DECISIONS.md            # Catatan keputusan FD-01..FD-27
+│   ├── FLOW_TESTS.md                # Matriks uji AT-01..AT-24
+│   ├── PROGRES_DAN_ALUR_SISTEM.md   # Dokumen konteks & progres ini
+│   ├── ROADMAP.md                   # Peta fase Frontend -> FE-FREEZE -> Backend
+│   ├── SRS.md                       # Spesifikasi kebutuhan v1.2
+│   ├── STYLE_GUIDE.md               # Design system v2.1 "Papan Panggil"
+│   ├── style-guide.html             # Pratinjau interaktif Style Guide v2.1
+│   ├── TRACEABILITY.md              # Pemetaan FR -> file -> AT
+│   ├── UAT_CHECKLIST.md             # Daftar uji manual Bagian 1..10 (10.1..10.10)
+│   ├── openapi.yaml                 # Spesifikasi OpenAPI 3.0.3
+│   ├── sequences/                   # Diagram PlantUML SEQ-1..SEQ-6
+│   └── fixtures/                    # 10 fixture JSON (termasuk admin_dashboard.json)
+├── scripts/
+│   └── check-compliance.mjs         # Pemeriksa otomatis (npm run check:rules)
+└── src/
+    ├── assets/illustrations/        # Illustrations.jsx (Loket, Kalender, Surat)
+    ├── components/
+    │   ├── auth/RequireRole.jsx     # Guard role UX (redirect login / 403)
+    │   ├── ui/                      # 28 komponen UI (Button, Card, Field, Sheet,
+    │   │                            # SlotChip, TicketCard, AppointmentCard,
+    │   │                            # BoardPanggil, Stepper, Timeline, DataTable,
+    │   │                            # AttentionBanner, DashboardChart,
+    │   │                            # NotificationToast, StatusBadge, Modal, dll.)
+    │   ├── __tests__/               # 20 file uji unit komponen & halaman (jsdom)
+    │   ├── DashboardLayout.jsx      # Shell portal + Topbar + Bell + Toast + Sheet + Bottom-nav
+    │   ├── Navbar.jsx               # Navbar publik + burger + Sheet (< 900px)
+    │   └── Sidebar.jsx              # Sidebar sticky/scrollable (240px / 64px rail)
+    ├── constants/
+    │   ├── breakpoints.js           # sm: 640, nav: 900, lg: 1024
+    │   ├── navigation.js            # Konfigurasi menu & pola Sheet per peran
+    │   ├── publicServices.js        # Filter layanan publik (pmb, tu)
+    │   └── status.js                # Peta status tunggal (queue, appointment, letter)
+    ├── hooks/
+    │   ├── usePolling.js            # Polling 10 dtk + pause saat hidden + storage sync
+    │   └── __tests__/usePolling.test.jsx
+    ├── layouts/                     # PublicLayout, StudentLayout, LecturerLayout, AdminLayout
+    ├── mocks/                       # appointmentData, lecturerData, queueData, userData,
+    │                                # adminDashboardSeed (riwayat 6 hari D-6..D-1)
+    ├── pages/
+    │   ├── public/                  # Home, TakeQueue, TrackQueue, LobbyDisplay
+    │   ├── student/                 # StudentLogin, Dashboard, Booking, MyAppointments, LetterRequests
+    │   ├── lecturer/                # LecturerLogin, LecturerDashboard, LecturerAvailability,
+    │   │                            # LecturerAppointments, LecturerStudents
+    │   ├── admin/                   # AdminLogin, Dashboard, QueueManagement, ScheduleManagement,
+    │   │                            # AppointmentManagement, LetterManagement, UserManagement, Settings
+    │   ├── dev/StyleGuidePage.jsx   # Khusus import.meta.env.DEV (/dev/style-guide)
+    │   └── NotFound.jsx
+    ├── routes/AppRoutes.jsx         # Route kanonik tunggal tanpa alias ganda
+    ├── services/
+    │   ├── adapters/                # demo.js, http.js, index.js (VITE_API_MODE=demo|api)
+    │   ├── __tests__/dashboardService.test.js
+    │   ├── api.js                   # Konfigurasi API_MODE & axios client
+    │   ├── authService.js           # Sesi demo (smartcampus-auth-user)
+    │   ├── demoStorage.js           # Pembungkus tunggal localStorage mode demo
+    │   ├── queueService.js          # Antrean, Counter, tracking
+    │   ├── availabilityService.js   # AvailabilityRule, Exception, slot 4 minggu
+    │   ├── appointmentService.js    # Booking, cancel, complete, reschedule
+    │   ├── letterService.js         # Pengajuan, revisi, status surat
+    │   ├── notificationService.js   # Daftar & tandai semua dibaca
+    │   ├── notificationSessionService.js # Mark single read, last-login, seen-toasts (sessionStorage)
+    │   ├── dashboardService.js      # Agregat baca-saja Admin Dashboard
+    │   └── settingsService.js       # Pengaturan operasional (termasuk no_show_minutes)
+    ├── styles/                      # tokens.css, global.css, components.css, forms.css,
+    │                                # public.css, dashboard.css, responsive.css
+    └── utils/                       # clock.js (sumber tunggal Date/waktu), csvExport.js
 ```
 
-Komponen bersama berada di `components/ui`. Layout student, lecturer, dan admin memakai `DashboardLayout` dengan menu dan identitas role masing-masing. `main.jsx` memasang `BrowserRouter`, sedangkan `App.jsx` merender konfigurasi route dari `routes/AppRoutes.jsx`.
+---
 
-Modul fitur lama seperti `TakeQueue.jsx`, `TrackQueue.jsx`, `Booking.jsx`, `MyAppointments.jsx`, `LetterRequests.jsx`, dan halaman manajemen admin dipertahankan agar alur yang sudah ada tidak hilang. File `StudentDashboard.jsx` dan `AdminDashboard.jsx` menjadi entry bernama baru untuk dashboard yang sudah ada.
+## 6. Peta Route Kanonik & Peran (`src/routes/AppRoutes.jsx`)
 
-## Route
-
-### Publik
-
-- `/` — Home dan daftar layanan.
-- `/queue`, `/queue/pmb`, `/queue/tu` — Form pengambilan nomor antrean; route PMB/TU memilih layanan yang sesuai.
-- `/track` dan `/track-queue` — Pelacakan tiket antrean.
-
-### Student
-
-- `/student/login`
-- `/student` — Redirect ke `/student/dashboard`.
-- `/student/dashboard`
-- `/student/booking`
-- `/student/appointments`
-- `/student/letters`
-
-### Lecturer
-
-- `/lecturer/login`
-- `/lecturer` — Redirect ke `/lecturer/dashboard`.
-- `/lecturer/dashboard`
-- `/lecturer/availability`, `/lecturer/appointments`, `/lecturer/students` — Placeholder.
-
-### Admin
-
-- `/admin/login`
-- `/admin` — Redirect ke `/admin/dashboard`.
-- `/admin/dashboard`
-- `/admin/queue` dan `/admin/queues` — Manajemen antrean.
-- `/admin/schedule` dan `/admin/schedules` — Manajemen jadwal.
-- `/admin/appointments` — Manajemen booking.
-- `/admin/letters` — Manajemen permintaan surat.
-- `/admin/users` dan `/admin/settings` — Placeholder.
-
-Route lain menampilkan halaman `NotFound`.
-
-## Alur demo dan penyimpanan
-
-1. Pengunjung memilih PMB, Tata Usaha, atau layanan antrean lain di Home / form antrean.
-2. `TakeQueue` menyimpan tiket dan `TrackQueue` membaca tiket berdasarkan data lokal.
-3. Student login dengan akun demo, lalu dapat membuat booking konsultasi atau permintaan surat.
-4. Halaman student menampilkan dan memperbarui data yang tersimpan di browser.
-5. Halaman admin membaca antrean, booking, dan permintaan surat untuk alur manajemen demo.
-
-Data disimpan di `localStorage` browser dengan key:
-
-- `campusflow-session` — sesi login demo.
-- `campusflow-queue` — tiket antrean.
-- `campusflow-appointments` — booking appointment.
-- `campusflow-letters` — permintaan surat.
-
-Daftar akun demo berada di `src/mocks/userData.js`:
-
-| Role | Email | Password |
-| --- | --- | --- |
-| Student | `student@smartcampus.test` | `student123` |
-| Lecturer | `lecturer@smartcampus.test` | `lecturer123` |
-| Admin | `admin@smartcampus.test` | `admin123` |
-
-Akun dan semua data tersebut hanya untuk demo lokal. Kredensial disimpan di kode frontend, data browser dapat diubah pengguna, dan route belum dilindungi server. Jangan gunakan pola ini untuk produksi; integrasikan autentikasi dan penyimpanan melalui backend. `src/services/api.js` adalah titik awal konfigurasi client API.
-
-## Verifikasi
-
-- `npm run build` — berhasil setelah perubahan terakhir.
-- `npm run lint` — berhasil dijalankan; masih melaporkan peringatan purity terkait pemanggilan `Date` di beberapa halaman yang sudah ada (`PublicLayout`, dashboard student/admin, dan booking). Peringatan pada dashboard lecturer yang baru ditambahkan sudah ditangani dengan memindahkan nilai tanggal ke scope modul.
-- Browser: Home, halaman antrean PMB (layanan PMB terpilih otomatis), serta login/dashboard role telah diperiksa.
-
-## Pekerjaan lanjutan
-
-- Sambungkan `services/api.js` ke backend dan ganti data demo dengan respons API.
-- Implementasikan autentikasi, otorisasi server, dan proteksi route.
-- Ganti placeholder lecturer (`availability`, `appointments`, `students`) dan admin (`users`, `settings`) dengan fitur fungsional.
-- Evaluasi peringatan lint yang tersisa pada halaman lama tanpa mengubah perilaku tanggal yang diharapkan.
-
+| Area | Route Kanonik | Akses & Catatan |
+|---|---|---|
+| **Publik** | `/`, `/queue`, `/track`, `/track/:code`, `/display` | Tanpa login. `/queue` mendukung `?service=pmb\|tu` dan `?ref=<nomor_surat>` (catatan referensi saja). |
+| **Student** | `/student/login`, `/student` (→ `dashboard`), `/student/dashboard`, `/student/booking`, `/student/appointments`, `/student/letters` | Dilindungi `RequireRole role="student"`. |
+| **Lecturer** | `/lecturer/login`, `/lecturer` (→ `dashboard`), `/lecturer/dashboard`, `/lecturer/availability`, `/lecturer/appointments`, `/lecturer/students` | Dilindungi `RequireRole role="lecturer"`. |
+| **Admin** | `/admin/login`, `/admin` (→ `dashboard`), `/admin/dashboard`, `/admin/queues`, `/admin/schedules`, `/admin/appointments`, `/admin/letters`, `/admin/users`, `/admin/settings` | Dilindungi `RequireRole role="admin"`. `/admin/queues`, `/admin/letters`, `/admin/appointments` membaca query `?status=` (dan `?section=counters` di queues). |
+| **Dev Only** | `/dev/style-guide` | Hanya aktif bila `import.meta.env.DEV`; tidak tampil di navbar/sidebar dan tidak masuk build produksi. |
+| **Fallback** | `*` | Menampilkan `NotFound.jsx`. |
 
 ---
 
-## Update Progress: Refactor & Implementasi Design System (18 Nov 2026)
+## 7. Alur Sistem, Penyimpanan Demo, & Akun Demo
 
-### 1. Design System & CSS Architecture
-- **Fonts**: Memuat `DM Sans` (body) dan `Manrope` (heading) melalui Google Fonts di `index.html`.
-- **Modular CSS (`src/styles/`)**:
-  - `tokens.css`: Design tokens warna (Deep Forest Green `#153B36`, `#2F7866`, Warm Orange `#E77955`, Off-white `#F7F8F6`, Surface `#FFFFFF`, semantic colors), typography scale (Page title 28px, Section 21px, Card 16px, Body 14px, Supporting 12.5px, Table 12px, Metadata 11px), spacing, dan border radius.
-  - `global.css`: Base reset, typography, `focus-visible`, dan `.sr-only`.
-  - `components.css`: Styling untuk Button, Card, StatusBadge, PageHeader, Modal, ConfirmationDialog, EmptyState, LoadingState, DataTable, SearchInput, dan feedback banners.
-  - `forms.css`: Styling form grid, label, input, select, textarea, dan validasi.
-  - `public.css`: Styling PublicLayout, Navbar, Hero, Trust strip, Services, How it works, CTA, Footer, TakeQueue, TrackQueue, dan Login.
-  - `dashboard.css`: Styling PortalShell, Sidebar, Topbar, Welcome Banner, Stat Cards, Booking, Appointments, Letters, Admin, dan Lecturer.
-  - `responsive.css`: Media queries untuk viewport 1440px, 1280px, 768px, 390px, dan 320px (termasuk mobile navbar & mobile sidebar drawer).
+### Kunci Penyimpanan Browser (Mode Demo — `VITE_API_MODE=demo`)
+Seluruh penyimpanan demo hanya berada di `localStorage` dan `sessionStorage` browser lokal (sehingga **data tidak tersinkronisasi lintas perangkat/browser berbeda** sebelum Backend Laravel tersedia; sinkronisasi real-time lintas tab bekerja di jendela browser biasa yang sama melalui event `storage`).
 
-### 2. Reusable UI Components (`src/components/ui/`)
-- Diperbarui: `Button.jsx` (variants: `primary`, `secondary`, `outline`, `ghost`, `danger`, `dark`, `hero-secondary`, `disabled`, `loading`), `Card.jsx`, `StatusBadge.jsx` (dengan dot indicator non-warna).
-- Ditambahkan: `Input.jsx`, `Select.jsx`, `Textarea.jsx`, `Modal.jsx`, `EmptyState.jsx`, `LoadingState.jsx`, `DataTable.jsx`, `SearchInput.jsx`, `ConfirmationDialog.jsx`.
+- `localStorage` (prefix `smartcampus-`):
+  - `smartcampus-auth-user` — akun demo aktif (`authService.js`).
+  - `smartcampus-queues`, `smartcampus-daily-sequences`, `smartcampus-counters` — antrean, nomor urut harian per layanan, dan daftar loket.
+  - `smartcampus-last-track-code` — kode lacak terakhir di halaman `/track`.
+  - `smartcampus-lecturer-availability`, `smartcampus-appointments` — aturan/exception dosen & daftar appointment.
+  - `smartcampus-letters` — daftar pengajuan surat keterangan aktif.
+  - `smartcampus-notifications`, `smartcampus-settings` — notifikasi in-app & pengaturan sistem.
+  - `smartcampus-last-login-<role>` — stempel waktu login sebelumnya untuk mendeteksi booking baru dosen.
+- `sessionStorage`:
+  - `smartcampus-seen-toasts-<role>` — daftar ID notifikasi yang sudah pernah ditampilkan sebagai toast pada sesi tab saat ini agar tidak berulang.
 
-### 3. Implementasi Halaman Baru & Peningkatan Fitur
-- **Lecturer**:
-  - `LecturerAvailability.jsx` (`/lecturer/availability`): Kelola jadwal mingguan, tambah/hapus slot dengan durasi, toggle ketersediaan, indikator `Booked`, dan konfirmasi sebelum menghapus slot yang sudah dibooking (`localStorage`).
-  - `LecturerAppointments.jsx` (`/lecturer/appointments`): Daftar appointment dengan filter status, pencarian, dan aksi Terima, Tolak, Selesai, serta Reschedule.
-  - `LecturerStudents.jsx` (`/lecturer/students`): Daftar mahasiswa bimbingan, pencarian, dan modal riwayat bimbingan.
-- **Admin**:
-  - `UserManagement.jsx` (`/admin/users`): Direktori pengguna (student, lecturer, admin), filter peran, pencarian, tambah/edit pengguna, dan toggle aktif/nonaktif dengan konfirmasi (`localStorage`).
-  - `Settings.jsx` (`/admin/settings`): Pengaturan informasi institusi, jam operasional, dan preferensi aplikasi (`localStorage`).
-  - `ScheduleManagement.jsx` (`/admin/schedules`): Ditingkatkan untuk menampilkan identitas dosen dan membedakan status slot `Available`, `Booked`, `Unavailable`, dan `Blocked`.
-- **Responsive Navigation**:
-  - `Navbar.jsx` dan `DashboardLayout.jsx` + `Sidebar.jsx` diperbarui dengan toggle menu mobile yang berfungsi penuh.
+### Akun Demo (`src/mocks/userData.js`)
 
+| Peran | Email | Kata Sandi |
+|---|---|---|
+| **Student** | `student@smartcampus.test` | `student123` |
+| **Lecturer** | `lecturer@smartcampus.test` | `lecturer123` |
+| **Admin** | `admin@smartcampus.test` | `admin123` |
 
 ---
 
-## Update Progress: Implementasi Alur Bisnis & Service Layer (18 Nov 2026)
+## 8. Panduan Cepat & Pekerjaan Tersisa untuk AI Generatif / Pengembang Berikutnya
 
-1. **Status Map Terpusat (`src/constants/status.js`)**: Satu peta status (`queue`, `appointment`, `letter`, `general`) -> `{ label, variant, icon }` yang dibaca langsung oleh `StatusBadge.jsx`.
-2. **Tiket & Tracking (`src/services/queueService.js`, `TakeQueue.jsx`, `TrackQueue.jsx`, `LobbyDisplay.jsx`)**:
-   - Pemisahan `display_number` dan `ticket_code` acak 8 karakter.
-   - Route `/track/:code` + penyimpanan kode terakhir di `localStorage` (`smartcampus-last-track-code`), tanpa menampilkan nama/kontak atau estimasi kosong.
-   - Hook `usePolling` (10 detik, berhenti saat tab tidak terlihat) pada `TrackQueue` dan halaman `/display`.
-3. **Admin Queue (`QueueManagement.jsx`)**: Pemilihan loket aktif, `callNextTicket` atomik, `recallTicket` (maks 2x), `startServingTicket`, `completeTicket`, `skipTicket`, serta pencatatan `called_at`/`started_at`/`finished_at`.
-4. **Booking & Error Mapping (`appointmentService.js`, `Booking.jsx`, `api.js`)**: Appointment langsung `confirmed`, batas maks 2 aktif, lead time minimal 2 jam, anti-bentrok, dan mapping error 409/422.
-5. **Lecturer Availability (`LecturerAvailability.jsx`)**: Aturan mingguan menghasilkan slot konkret 4 minggu ke depan dengan pengecualian libur, serta dialog **"Batalkan dan Beri Tahu"** dengan alasan wajib untuk slot terbooking.
-6. **Surat (`letterService.js`, `LetterRequests.jsx`)**: Status `ready_for_pickup`, alur kirim ulang dari `revision`, pembatalan oleh mahasiswa, dan tombol **"Ambil antrean Tata Usaha"** dengan referensi nomor surat.
-7. **Notifikasi In-App (`notificationService.js`, `DashboardLayout.jsx`)**: Ikon lonceng di Topbar dengan daftar kejadian real-time dari `localStorage`.
-8. **Auth Demo (`authService.js`, `RequireRole.jsx`, `PortalLogin.jsx`, `api.js`)**: Guard `RequireRole` (redirect ke login atau tampilkan 403), label **Mode demo**, dan flag `VITE_API_MODE=demo|api`.
-9. **Cleanup (`clock.js`, `AppRoutes.jsx`)**: Menghapus route alias ganda, menstandarkan key `localStorage` ke prefix `smartcampus-`, dan menyelesaikan 5 warning purity `Date`.
+### Perintah Verifikasi Utama
+```powershell
+npm run dev           # Jalankan server lokal (http://localhost:5173)
+npm run check:rules   # Pemeriksa aturan token/px/API/tombol (wajib PASSED)
+npm test              # Rangkaian uji unit Vitest (jsdom) — saat ini 22 file / 41 tes
+npm run build         # Build produksi Vite
+npm run lint          # Oxlint (dijalankan di terminal pemilik proyek bila sandbox memblokir)
+```
 
-
----
-
-## Update Progress: Fase B & C — Kesesuaian SRS v1.2 & Arsitektur Adapter (23 Nov 2026)
-
-### Kondisi Terbaru
-- **Arsitektur Service & Adapter (`src/services/adapters/`)**:
-  - `demo.js`: Repository + DB tiruan berbasis `demoStorage` dengan bentuk data `snake_case`, validasi, error `404`/`409`/`422`, `StatusHistory`, dan notifikasi in-app (`read_at`, `delivery_status`).
-  - `http.js`: Adapter Sanctum SPA (`withCredentials: true`, otomatis ambil `/sanctum/csrf-cookie` sebelum mutasi, retry 1x pada `419`, normalisasi error `401`/`403`/`404`/`409`/`422`/`429`/`5xx`).
-  - `index.js`: Pemilihan adapter berdasarkan `VITE_API_MODE=demo|api`.
-- **Sequence 1–6**:
-  - **SEQ-1 & SEQ-2**: `TakeQueue.jsx` memuat layanan via `queueService`, kontak opsional, cegah submit ganda, tampilkan `TicketCard`; `TrackQueue.jsx` polling 10 detik tanpa nama/kontak.
-  - **SEQ-3 & SEQ-4**: `availabilityService.js` mengelola `AvailabilityRule` (validasi anti-overlap), `AvailabilityException`, dan slot konkret 4 minggu; `Booking.jsx` memilih slot konkret; `MyAppointments.jsx` menerapkan aturan pembatalan >= 2 jam & riwayat status; `LecturerAvailability.jsx` menutup slot terbooking dengan dialog alasan wajib.
-  - **SEQ-5**: `LetterManagement.jsx` tersinkronisasi penuh dengan `letterService.js` (`processing`, `revision`, `ready_for_pickup`, `completed`, `rejected`, `StatusHistory`).
-  - **SEQ-6**: `QueueManagement.jsx` dilengkapi manajemen Counter, aturan maks 1 tiket aktif per Counter, `requeueTicket` (maks 1x), countdown timer no-show (nilai `no_show_minutes` di `Settings.jsx`), modal `StatusHistory`, dan CSV Export (juga di `AppointmentManagement.jsx`).
-- **Kontrak API & Traceability**:
-  - `docs/API_CONTRACT.md` dibuat sesuai SRS Bagian 16.
-  - `docs/TRACEABILITY.md` diperbarui (32/32 item Sequence 1–6 berstatus ✔ / ditiru di mock).
-
-
----
-
-## Update Progress: Fase 1 — Penutupan Temuan Audit Lama (23 Nov 2026)
-
-- **Akses `localStorage` langsung**: **0** di seluruh `src/pages/` dan `src/components/` (`Settings.jsx`, `LecturerAvailability.jsx`, dan `TrackQueue.jsx` seluruhnya lewat `src/services/`).
-- **Pemanggilan `new Date()` langsung**: **0** di seluruh `src/pages/` dan `src/components/` (`LecturerDashboard.jsx`, `student/Dashboard.jsx`, dan `LecturerAvailability.jsx` seluruhnya lewat `src/utils/clock.js`).
-- **Token durasi**: Ditambahkan `--dur-spin: 700ms` dan `--stagger-step: 20ms` di `src/styles/tokens.css`, digunakan oleh `.button-spinner` dan `.stagger-item` (`calc(var(--stagger-step) * var(--i, 0))`) di `src/styles/components.css`.
-
-
----
-
-## Update Progress: Fase 2 — Penyelarasan Detail SEQ-1..SEQ-6 (23 Nov 2026)
-
-- **SEQ-1**: `demo.getActiveServices()` membaca status buka & jam operasional dari `Settings` dan `Counter`, menyertakan detail persyaratan layanan di `TakeQueue.jsx`; `QueueDailySequence` per layanan per tanggal (`smartcampus-daily-sequences`), `ticket_code` 8 karakter unik (retry bila bentrok), `idempotency_key` anti-submit ganda, `letter_ref`, dan error 422 per field serta penanganan 429.
-- **SEQ-2**: `/track/:code` menolak format `display_number` (`P-xxx`/`T-xxx`), menangani 404 & 429, polling 10 detik dengan `visibilitychange`, tanpa nama/kontak.
-- **SEQ-3**: `rescheduleAppointment` selaras aturan SRS (cancel + booking baru tanpa status tambahan; status `rescheduled` dihapus dari `status.js`), validasi kepemilikan & aturan ≥ 2 jam pada pembatalan Student.
-- **SEQ-4**: Penambahan masa berlaku (`valid_from`, `valid_until`) pada `AvailabilityRule` dan pencegahan penutupan diam-diam slot `Booked` dari sisi Admin di `ScheduleManagement.jsx`.
-- **SEQ-5**: Validasi catatan wajib (`422`) untuk status `revision`/`rejected`, referensi surat `letter_ref` pada tiket TU, dan aksi Admin "Tandai Sudah Diambil" (`completed`).
-- **SEQ-6**: `callNextTicket` memilih tiket `waiting` tertua khusus sesuai layanan Counter, validasi transisi status ketat, filter tanggal/layanan/status, dan `ConfirmationDialog` untuk aksi Skip & Requeue.
-
-
----
-
-## Update Progress: Fase 3 — Kesiapan Integrasi (23 Nov 2026)
-
-- **Antarmuka Adapter Identik**: `src/services/adapters/demo.js` dan `src/services/adapters/http.js` kini memiliki tanda tangan method dan bentuk respons (`{ ok, data }` / `{ ok, status, message, errors? }`) yang identik dengan skema `snake_case` SRS Bagian 12.
-- **Sanctum SPA (`http.js`)**: `withCredentials: true`, otomatis mengambil `/sanctum/csrf-cookie` sebelum mutasi pertama, retry 1x pada `419`, header `Idempotency-Key` pada `POST /api/queues`, pemetaan `401`/`403`/`404`/`409`/`422`/`429`/`5xx`, tanpa menyimpan token di storage.
-- **Kontrak & Spesifikasi API**:
-  - [docs/API_CONTRACT.md](file:///c:/Project-Web/smart-campus-frontend/docs/API_CONTRACT.md) dilengkapi penanda `PROPOSED` untuk endpoint TBD (OQ-02, OQ-09).
-  - [docs/openapi.yaml](file:///c:/Project-Web/smart-campus-frontend/docs/openapi.yaml) ditulis lengkap (OpenAPI 3.0.3).
-  - 9 fixture JSON contoh respons & error dibuat di `docs/fixtures/`.
-
-
----
-
-## Update Progress: Fase 4 — Verifikasi (23 Nov 2026)
-
-- **`docs/FLOW_TESTS.md`**: Diperbarui mencakup seluruh **AT-01..AT-24** (AT-01–07, 09–15, 17–19, 21–24 terverifikasi pada Frontend; AT-08, 16, 20 ditandai *"menunggu Backend untuk bukti konkurensi"*), termasuk requeue, satu tiket aktif per Counter, timer no-show, cancel < 2 jam, `/display`, guard role, dan penanganan error API.
-- **Lint & Build**: `npm run lint` (`oxlint`) **0 warnings, 0 errors** (74 files); `npm run build` **lolos** dalam 2.85s (`dist/assets/index-Cd17Siw-.css` 60.49 kB, `dist/assets/index-C0ZKCytt.js` 476.82 kB).
-- **Grep Kepatuhan**: 0 hex/durasi mentah di luar `tokens.css` (kecuali `0.01ms` pada `prefers-reduced-motion`); 0 akses `localStorage.`/`fetch(`/`new Date(`/`Date.now(` di `src/pages/` dan `src/components/`.
-- **Browser & Screenshot**: Terkendala koneksi Chrome DevTools (`DevToolsActivePort` tidak ditemukan di profil Chrome lokal), sehingga screenshot otomatis 7 halaman & pengecekan langsung 320–1440px perlu dijalankan setelah Chrome remote debugging diaktifkan.
+### Hal yang Belum Selesai (Urutan Langkah Berikutnya)
+1. **UAT Manual di Browser Nyata oleh Pemilik Proyek:** Menjalankan `docs/UAT_CHECKLIST.md` secara penuh (termasuk Bagian 1–9 serta Bagian 10 baris `10.1`–`10.10` untuk P1 & P2, `Booking.jsx`, `MyAppointments.jsx`, dan `npm run lint`), lalu memperbaiki temuan jika ada.
+2. **Keputusan Pemilik atas Entri `PROPOSED`:** Meninjau dan menyetujui/menolak `FD-19`..`FD-27` di `docs/FLOW_DECISIONS.md` (termasuk kontrak `GET /api/admin/dashboard`), serta memutuskan item terbuka `FD-09` (`OQ-02` & `OQ-09`).
+3. **Gelombang C2 & C3 (Pembersihan Akhir Frontend):** Audit halaman Admin operasional tersisa bila diperlukan (C2), serta pembersihan kelas CSS usang dan penghapusan paket `tailwindcss` & `@tailwindcss/vite` dari `package.json` setelah `grep` memastikan 0 penggunaan utilitas Tailwind (C3).
+4. **Frontend Freeze (`FE-FREEZE`):** Setelah UAT browser & lint lolos, catat entri `FE-FREEZE` berstatus `APPROVED` di `docs/FLOW_DECISIONS.md` sebelum memulai pengembangan Backend Laravel yang mengimplementasikan `docs/openapi.yaml` dan mengganti `VITE_API_MODE=api`.
