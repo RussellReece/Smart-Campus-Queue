@@ -1,21 +1,52 @@
 import { ArrowRight, CalendarDays } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { KalenderIllustration } from '../../assets/illustrations/Illustrations.jsx'
 import AppointmentCard from '../../components/ui/AppointmentCard.jsx'
+import AttentionBanner from '../../components/ui/AttentionBanner.jsx'
 import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import ErrorState from '../../components/ui/ErrorState.jsx'
 import LoadingState from '../../components/ui/LoadingState.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
+import usePolling from '../../hooks/usePolling.js'
 import { getAppointments } from '../../services/appointmentService.js'
 import { getLecturerAvailability } from '../../services/availabilityService.js'
+import { getPreviousLoginAt } from '../../services/notificationSessionService.js'
 import { formatReadableToday, todayDateString } from '../../utils/clock.js'
 
 function loadLecturerData() {
   const appointments = getAppointments()
   const availability = getLecturerAvailability('LEC-001')
-  return { appointments, availability }
+  const previousLoginAt = getPreviousLoginAt('lecturer')
+  return { appointments, availability, previousLoginAt }
+}
+
+function buildLecturerAttentionItems(appointments, previousLoginAt) {
+  const newBookings = appointments.filter((appt) => {
+    if (appt.status !== 'confirmed') return false
+    if (appt.lecturer_id && appt.lecturer_id !== 'LEC-001') return false
+    const createdAt = appt.status_history?.[0]?.at || appt.created_at || ''
+    if (!createdAt || !previousLoginAt) return false
+    return Date.parse(createdAt) > Date.parse(previousLoginAt)
+  })
+
+  if (newBookings.length === 0) return []
+
+  const first = newBookings[0]
+  return [
+    {
+      id: `lec-new-bookings-${newBookings.length}`,
+      severity: 'warning',
+      title: `${newBookings.length} booking baru sejak login terakhir`,
+      description:
+        newBookings.length === 1
+          ? `${first.student_name} menjadwalkan konsultasi pada ${first.date} pukul ${first.time} WIB.`
+          : `Terbaru: ${first.student_name} pada ${first.date} pukul ${first.time} WIB dan ${newBookings.length - 1} lainnya.`,
+      actionLabel: 'Lihat appointment',
+      actionTo: '/lecturer/appointments',
+    },
+  ]
 }
 
 export default function LecturerDashboard() {
@@ -33,8 +64,7 @@ export default function LecturerDashboard() {
     }
   })
 
-  function handleRetry() {
-    setState((s) => ({ ...s, loading: true, error: '' }))
+  const refreshData = useCallback(() => {
     try {
       const data = loadLecturerData()
       setState({ loading: false, error: '', ...data })
@@ -45,10 +75,23 @@ export default function LecturerDashboard() {
         error: 'Gagal memuat data jadwal bimbingan dosen.',
       }))
     }
+  }, [])
+
+  usePolling(refreshData, 10000, true)
+
+  useEffect(() => {
+    window.addEventListener('smartcampus-notifications-updated', refreshData)
+    return () => window.removeEventListener('smartcampus-notifications-updated', refreshData)
+  }, [refreshData])
+
+  function handleRetry() {
+    setState((s) => ({ ...s, loading: true, error: '' }))
+    refreshData()
   }
 
   const todayIso = todayDateString()
   const todayReadable = formatReadableToday('id-ID').toUpperCase()
+  const attentionItems = buildLecturerAttentionItems(state.appointments, state.previousLoginAt)
   const confirmed = state.appointments
     .filter((a) => a.status === 'confirmed')
     .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
@@ -89,6 +132,8 @@ export default function LecturerDashboard() {
         </Card>
       ) : (
         <div className="portal-sections-stack">
+          <AttentionBanner items={attentionItems} />
+
           <div className="dashboard-lower-grid">
             <Card className="content-card">
               <div className="card-heading">

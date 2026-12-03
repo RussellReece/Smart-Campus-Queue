@@ -1,17 +1,19 @@
 import { ArrowRight, Bell, CalendarDays, FileText, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import {
   KalenderIllustration,
   SuratIllustration,
 } from '../../assets/illustrations/Illustrations.jsx'
 import AppointmentCard from '../../components/ui/AppointmentCard.jsx'
+import AttentionBanner from '../../components/ui/AttentionBanner.jsx'
 import Card from '../../components/ui/Card.jsx'
 import EmptyState from '../../components/ui/EmptyState.jsx'
 import ErrorState from '../../components/ui/ErrorState.jsx'
 import LoadingState from '../../components/ui/LoadingState.jsx'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
+import usePolling from '../../hooks/usePolling.js'
 import { getAppointments } from '../../services/appointmentService.js'
 import { getLetters } from '../../services/letterService.js'
 import { getNotifications } from '../../services/notificationService.js'
@@ -22,6 +24,48 @@ function loadStudentSummary() {
   const letters = getLetters()
   const notifications = getNotifications()
   return { appointments, letters, notifications }
+}
+
+function buildStudentAttentionItems(appointments, letters) {
+  const items = []
+
+  const readyLetters = letters.filter((l) => l.status === 'ready_for_pickup')
+  for (const letter of readyLetters) {
+    items.push({
+      id: `stu-ready-${letter.id}`,
+      severity: 'warning',
+      title: `Surat siap diambil (${letter.id})`,
+      description: `${letter.type} sudah siap diambil di loket Tata Usaha.`,
+      actionLabel: 'Ambil antrean Tata Usaha',
+      actionTo: `/queue?service=tu&ref=${encodeURIComponent(letter.id)}`,
+    })
+  }
+
+  const revisionLetters = letters.filter((l) => l.status === 'revision')
+  for (const letter of revisionLetters) {
+    items.push({
+      id: `stu-rev-${letter.id}`,
+      severity: 'urgent',
+      title: `Surat perlu revisi (${letter.id})`,
+      description: letter.note || `${letter.type} memerlukan perbaikan sebelum diproses kembali.`,
+      actionLabel: 'Kirim ulang',
+      actionTo: '/student/letters',
+    })
+  }
+
+  const cancelledByLecturer = appointments.filter((a) => a.status === 'cancelled_by_lecturer')
+  for (const appt of cancelledByLecturer) {
+    items.push({
+      id: `stu-cancel-${appt.id}`,
+      severity: 'urgent',
+      title: `Appointment ${appt.id} dibatalkan dosen`,
+      description: `${appt.lecturer_name} membatalkan jadwal ${appt.date} ${appt.time} WIB.${appt.cancel_reason ? ` Alasan: ${appt.cancel_reason}` : ''}`,
+      actionLabel: 'Booking ulang',
+      actionTo: '/student/booking',
+    })
+  }
+
+  return items
 }
 
 export default function Dashboard() {
@@ -40,8 +84,7 @@ export default function Dashboard() {
     }
   })
 
-  function handleRetry() {
-    setState((s) => ({ ...s, loading: true, error: '' }))
+  const refreshSummary = useCallback(() => {
     try {
       const data = loadStudentSummary()
       setState({ loading: false, error: '', ...data })
@@ -52,9 +95,22 @@ export default function Dashboard() {
         error: 'Gagal memuat ringkasan data portal mahasiswa.',
       }))
     }
+  }, [])
+
+  usePolling(refreshSummary, 10000, true)
+
+  useEffect(() => {
+    window.addEventListener('smartcampus-notifications-updated', refreshSummary)
+    return () => window.removeEventListener('smartcampus-notifications-updated', refreshSummary)
+  }, [refreshSummary])
+
+  function handleRetry() {
+    setState((s) => ({ ...s, loading: true, error: '' }))
+    refreshSummary()
   }
 
   const today = formatReadableToday('id-ID').toUpperCase()
+  const attentionItems = buildStudentAttentionItems(state.appointments, state.letters)
   const activeAppointments = state.appointments
     .filter((a) => a.status === 'confirmed')
     .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
@@ -96,6 +152,8 @@ export default function Dashboard() {
         </Card>
       ) : (
         <div className="portal-sections-stack">
+          <AttentionBanner items={attentionItems} />
+
           <section className="content-card" aria-label="Appointment aktif berikutnya">
             <div className="card-heading">
               <div>

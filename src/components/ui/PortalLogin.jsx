@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import Field from './Field.jsx'
 import { demoUsers } from '../../mocks/userData.js'
 import { setDemoUser } from '../../services/authService.js'
+import { recordPortalLogin } from '../../services/notificationSessionService.js'
 
 const roleCopy = {
   student: { label: 'Mahasiswa', title: 'Portal Mahasiswa', path: '/student/dashboard' },
@@ -33,6 +34,7 @@ export default function PortalLogin({ role }) {
     }
 
     setDemoUser({ id: user.id, name: user.name, role: user.role })
+    recordPortalLogin(user.role)
     navigate(copy.path)
   }
 

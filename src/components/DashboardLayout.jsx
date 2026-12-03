@@ -1,16 +1,77 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Bell, CheckCheck, LayoutDashboard, LogOut, Menu, MoreHorizontal } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, Bell, Check, CheckCheck, LayoutDashboard, LogOut, Menu, MoreHorizontal } from 'lucide-react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { ROLE_NAVIGATION } from '../constants/navigation.js'
+import usePolling from '../hooks/usePolling.js'
 import { clearDemoUser } from '../services/authService.js'
 import {
   getNotifications,
   markAllNotificationsRead,
 } from '../services/notificationService.js'
+import {
+  getToastSessionState,
+  initToastSessionBaseline,
+  markNotificationRead,
+  markToastNotificationSeen,
+} from '../services/notificationSessionService.js'
 import { formatTimeShort } from '../utils/clock.js'
 import Sidebar, { NAV_ICONS } from './Sidebar.jsx'
 import ConfirmationDialog from './ui/ConfirmationDialog.jsx'
+import NotificationToast from './ui/NotificationToast.jsx'
 import Sheet from './ui/Sheet.jsx'
+
+function resolveNotificationAction(notification, role) {
+  const text = `${notification.title || ''} ${notification.message || ''}`
+  const lower = text.toLowerCase()
+  const letterRefMatch = text.match(/SRT-[A-Z0-9-]+/i)
+  const letterRef = letterRefMatch ? letterRefMatch[0] : ''
+
+  if (role === 'student') {
+    if (lower.includes('ready_for_pickup') || lower.includes('siap diambil')) {
+      return {
+        severity: 'warning',
+        actionLabel: 'Ambil antrean Tata Usaha',
+        actionTo: letterRef
+          ? `/queue?service=tu&ref=${encodeURIComponent(letterRef)}`
+          : '/queue?service=tu',
+      }
+    }
+    if (lower.includes('revision') || lower.includes('revisi')) {
+      return {
+        severity: 'urgent',
+        actionLabel: 'Kirim ulang',
+        actionTo: '/student/letters',
+      }
+    }
+    if (lower.includes('dibatalkan dosen') || lower.includes('cancelled_by_lecturer')) {
+      return {
+        severity: 'urgent',
+        actionLabel: 'Booking ulang',
+        actionTo: '/student/booking',
+      }
+    }
+    if (lower.includes('surat')) {
+      return { severity: 'info', actionLabel: 'Lihat surat', actionTo: '/student/letters' }
+    }
+    return { severity: 'info', actionLabel: 'Lihat appointment', actionTo: '/student/appointments' }
+  }
+
+  if (role === 'lecturer') {
+    return {
+      severity: lower.includes('dibatalkan') ? 'warning' : 'info',
+      actionLabel: 'Lihat appointment',
+      actionTo: '/lecturer/appointments',
+    }
+  }
+
+  if (lower.includes('surat')) {
+    return { severity: 'info', actionLabel: 'Lihat surat', actionTo: '/admin/letters' }
+  }
+  if (lower.includes('appointment') || lower.includes('booking')) {
+    return { severity: 'info', actionLabel: 'Lihat appointment', actionTo: '/admin/appointments' }
+  }
+  return { severity: 'info', actionLabel: 'Lihat antrean', actionTo: '/admin/queues' }
+}
 
 export default function DashboardLayout({ title, menus, userName, role }) {
   const navigate = useNavigate()
@@ -23,16 +84,56 @@ export default function DashboardLayout({ title, menus, userName, role }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
-  const [notifications, setNotifications] = useState(() => getNotifications())
+  const [notifications, setNotifications] = useState(() => {
+    const initial = getNotifications()
+    initToastSessionBaseline(role, initial.map((n) => n.id))
+    return initial
+  })
+  const [activeToast, setActiveToast] = useState(null)
 
   const sheetTriggerRef = useRef(null)
   const loginPath = `/${role.toLowerCase()}/login`
 
+  const syncNotifications = useCallback(() => {
+    const latest = getNotifications()
+    setNotifications(latest)
+
+    const sessionState = getToastSessionState(role)
+    if (!sessionState.initialized) {
+      initToastSessionBaseline(role, latest.map((n) => n.id))
+      return
+    }
+
+    const seenSet = new Set(sessionState.seen_ids)
+    const unseenUnread = latest.filter((n) => !n.read_at && !n.read && !seenSet.has(n.id))
+    if (unseenUnread.length > 0) {
+      const newest = unseenUnread[0]
+      unseenUnread.forEach((n) => markToastNotificationSeen(role, n.id))
+      const actionMeta = resolveNotificationAction(newest, role)
+      setActiveToast({
+        id: newest.id,
+        title: newest.title,
+        message: newest.message,
+        ...actionMeta,
+      })
+    }
+  }, [role])
+
+  usePolling(syncNotifications, 10000, true)
+
   useEffect(() => {
-    const sync = () => setNotifications(getNotifications())
-    window.addEventListener('smartcampus-notifications-updated', sync)
-    return () => window.removeEventListener('smartcampus-notifications-updated', sync)
-  }, [])
+    window.addEventListener('smartcampus-notifications-updated', syncNotifications)
+    return () => window.removeEventListener('smartcampus-notifications-updated', syncNotifications)
+  }, [syncNotifications])
+
+  useEffect(() => {
+    if (!notifOpen) return undefined
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setNotifOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [notifOpen])
 
   const unreadCount = notifications.filter((n) => !n.read_at && !n.read).length
 
@@ -82,17 +183,19 @@ export default function DashboardLayout({ title, menus, userName, role }) {
               className="icon-button notification-button"
               aria-label={
                 unreadCount > 0
-                  ? `Notifikasi, ada ${unreadCount} yang belum dibaca`
+                  ? `Notifikasi, ${unreadCount} belum dibaca`
                   : 'Notifikasi, tidak ada yang belum dibaca'
               }
               aria-expanded={notifOpen}
               onClick={() => setNotifOpen((prev) => !prev)}
             >
-              <Bell size={18} />
+              <Bell size={18} aria-hidden="true" />
               {unreadCount > 0 && (
                 <>
-                  <i aria-hidden="true" />
-                  <span className="sr-only">Ada {unreadCount} notifikasi belum dibaca</span>
+                  <span className="notif-badge-count tabular-nums" aria-hidden="true">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                  <span className="sr-only">{unreadCount} notifikasi belum dibaca</span>
                 </>
               )}
             </button>
@@ -104,39 +207,75 @@ export default function DashboardLayout({ title, menus, userName, role }) {
                 className="notif-popover"
               >
                 <div className="notif-popover-header">
-                  <strong>Notifikasi ({unreadCount})</strong>
-                  <button
-                    type="button"
-                    className="text-link notif-mark-btn"
-                    onClick={() => {
-                      markAllNotificationsRead()
-                      setNotifications(getNotifications())
-                    }}
-                  >
-                    <CheckCheck size={14} /> Tandai dibaca
-                  </button>
+                  <strong>
+                    Notifikasi{' '}
+                    <span className="tabular-nums">({unreadCount} belum dibaca)</span>
+                  </strong>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      className="text-link notif-mark-btn"
+                      onClick={() => {
+                        markAllNotificationsRead()
+                        setNotifications(getNotifications())
+                      }}
+                    >
+                      <CheckCheck size={14} aria-hidden="true" /> Tandai semua dibaca
+                    </button>
+                  )}
                 </div>
                 {notifications.length === 0 ? (
                   <p className="notif-empty">Belum ada notifikasi.</p>
                 ) : (
                   <div className="notif-list">
-                    {notifications.map((n) => (
-                      <div
-                        key={n.id}
-                        className={`notif-item${n.read_at || n.read ? '' : ' is-unread'}`}
-                      >
-                        <div className="notif-item-head">
-                          <strong>{n.title}</strong>
-                          <span className="tabular-nums">{formatTimeShort(n.created_at)}</span>
+                    {notifications.map((n) => {
+                      const isUnread = !n.read_at && !n.read
+                      const actionMeta = resolveNotificationAction(n, role)
+                      return (
+                        <div
+                          key={n.id}
+                          className={`notif-item${isUnread ? ' is-unread' : ''}`}
+                        >
+                          <div className="notif-item-head">
+                            <strong>{n.title}</strong>
+                            <span className="tabular-nums">{formatTimeShort(n.created_at)}</span>
+                          </div>
+                          <p>{n.message}</p>
+                          <div className="notif-item-footer">
+                            <Link
+                              to={actionMeta.actionTo}
+                              className="text-link notif-item-link"
+                              onClick={() => {
+                                if (isUnread) {
+                                  markNotificationRead(n.id)
+                                  setNotifications(getNotifications())
+                                }
+                                setNotifOpen(false)
+                              }}
+                            >
+                              {actionMeta.actionLabel}
+                            </Link>
+                            {isUnread && (
+                              <button
+                                type="button"
+                                className="text-link notif-read-single-btn"
+                                onClick={() => {
+                                  markNotificationRead(n.id)
+                                  setNotifications(getNotifications())
+                                }}
+                              >
+                                <Check size={13} aria-hidden="true" /> Tandai dibaca
+                              </button>
+                            )}
+                          </div>
+                          {n.delivery_status && (
+                            <span className="notif-delivery">
+                              Status pengiriman: {n.delivery_status}
+                            </span>
+                          )}
                         </div>
-                        <p>{n.message}</p>
-                        {n.delivery_status && (
-                          <span className="notif-delivery">
-                            Status pengiriman: {n.delivery_status}
-                          </span>
-                        )}
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
               </div>
@@ -154,6 +293,19 @@ export default function DashboardLayout({ title, menus, userName, role }) {
         <main id="portal-main-content" className="portal-content" tabIndex={-1}>
           <Outlet />
         </main>
+      </div>
+
+      {/* Toast notifikasi non-blokir (polling 10s + cross-tab storage sync) */}
+      <div className="notif-toast-region">
+        <NotificationToast
+          notification={activeToast}
+          durationMs={10000}
+          onDismiss={() => setActiveToast(null)}
+          onAction={(item) => {
+            markNotificationRead(item.id)
+            setNotifications(getNotifications())
+          }}
+        />
       </div>
 
       {/* Bottom Navigation untuk Ponsel (< 640px) */}
@@ -248,11 +400,11 @@ export default function DashboardLayout({ title, menus, userName, role }) {
         open={logoutConfirmOpen}
         onClose={() => setLogoutConfirmOpen(false)}
         onConfirm={handleConfirmLogout}
-        title="Keluar dari Sesi?"
-        description={`Anda akan keluar dari akun ${userName} (${roleConfig.roleLabel}).`}
-        confirmLabel="Ya, Keluar"
+        title="Keluar dari sesi portal?"
+        message="Anda akan keluar dari akun demo saat ini dan diarahkan kembali ke halaman masuk."
+        confirmLabel="Ya, keluar"
         cancelLabel="Batal"
-        variant="danger"
+        danger
       />
     </div>
   )
