@@ -35,7 +35,7 @@ Kontrak API antara Frontend (`src/services/adapters/http.js`) dan Backend Larave
 ### Sequence 1 & 2 — Antrean Publik, Tracking & Lobby Display
 | Method | Endpoint | Request / Query | Respons Sukses | Aturan & Status TBD |
 |---|---|---|---|---|
-| `GET` | `/api/services` | — | `200` array layanan aktif (`id`, `name`, `code_prefix`, `operating_hours`, `active`, `quota`, `waiting`) | Mengikuti Settings & Counter aktif |
+| `GET` | `/api/services` | — | `200` array layanan aktif (`id`, `name`, `code_prefix`, `operating_hours`, `active`, `quota`, `waiting`) | Mengikuti Settings & Counter aktif. **`PROPOSED` (`FD-28`)**: endpoint publik ini harus dibatasi di sumber (hanya mengembalikan **Informasi PMB** dan **Tata Usaha**, atau menyertakan field penanda seperti `is_public`/`requires_login`); penyaringan `publicServices.js` di Frontend hanya sementara |
 | `POST` | `/api/queues` | `{ service_id, guest_name, contact?, letter_ref?, idempotency_key? }` (+ header `Idempotency-Key`) | `201` `QueueTicket` (`display_number`, `ticket_code`, `status: "waiting"`, `counter_id: null`) | **`PROPOSED` (OQ-02)**: baseline field minimal (nama wajib, HP/email opsional); `QueueDailySequence` unik per layanan/tanggal |
 | `GET` | `/api/queues/{ticket_code}` | — | `200` status publik (tanpa `guest_name`/`contact`, berisi `display_number`, `status`, `counter_id`, `waiting_ahead`) | Hanya menerima `ticket_code` 8 karakter; tolak `display_number` (`404`); tangani `429` |
 | `GET` | `/api/display` | — | `200` `{ active_calls: [...], next_waiting: [...] }` (4 berikutnya, tanpa nama/kontak) | Read-only; polling 10 detik |
@@ -90,7 +90,7 @@ Kontrak API antara Frontend (`src/services/adapters/http.js`) dan Backend Larave
 | `GET` / `POST` / `PATCH` | `/api/admin/users` | `{ name, email, role, status }` | `200` / `201` manajemen pengguna & role |
 | `GET` | `/api/reports/queues.csv` | `?date=&service_id=&status=` | `200` `text/csv` export antrean |
 | `GET` | `/api/reports/appointments.csv` | `?from=&to=&status=` | `200` `text/csv` export appointment |
-| `GET` | `/api/admin/dashboard` | — | `200` agregat operasional Admin (`action_items`, `today_summary`, `charts`; **`PROPOSED`** — lihat `docs/fixtures/admin_dashboard.json`) |
+| `GET` | `/api/admin/dashboard` | — | `200` agregat operasional Admin (`action_items`, `today_summary`, `charts`; **`PROPOSED` (`FD-25b`)** — disetujui Frontend, menunggu tinjauan Backend; lihat `docs/fixtures/admin_dashboard.json`) |
 
 ### Notifikasi & Pengaturan
 | Method | Endpoint | Request / Query | Respons Sukses |

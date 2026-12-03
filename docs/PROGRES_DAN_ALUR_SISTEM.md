@@ -2,7 +2,7 @@
 
 Dokumen ini merupakan **konteks utama menyeluruh** (tujuan proyek, kronologi dari awal hingga sekarang, arsitektur aktual, peta route, aturan bisnis, status bukti, dan pekerjaan tersisa) bagi **AI generatif lain maupun pengembang baru** yang melanjutkan repositori `smart-campus-frontend`.
 
-> **Pembaruan terakhir:** 2026-12-03 · **Commit acuan:** `264e1ed` (Tahap P2 selesai) · **Fase Proyek:** **FRONTEND** (Backend Laravel belum dimulai sebelum ada entri `FE-FREEZE` berstatus `APPROVED` di `docs/FLOW_DECISIONS.md`).
+> **Pembaruan terakhir:** 2026-12-03 · **Commit acuan:** `ba2f80f` (Tahap P2-FIX selesai) · **Fase Proyek:** **FRONTEND** (Backend Laravel belum dimulai sebelum ada entri `FE-FREEZE` berstatus `APPROVED` di `docs/FLOW_DECISIONS.md`).
 
 ---
 
@@ -48,17 +48,32 @@ Setiap agen AI wajib membaca dan mematuhi urutan prioritas berikut (detail lengk
 
 ---
 
-## 3. Kondisi Terbaru & Status Bukti (3 Des 2026)
+## 3. Kondisi Terbaru, Hasil UAT Pemilik, & Status Bukti (3 Des 2026)
 
-| Aspek | Kondisi Aktual di Kode (`264e1ed`) | Status Bukti |
+### Hasil UAT Pemilik (Browser Nyata — 3 Des 2026)
+- **Lulus di browser nyata (`Terverifikasi browser (pemilik proyek)`):**
+  - `10.1` Tombol tidak keluar batas (320/390px/zoom 150%).
+  - `10.2` Layanan publik hanya PMB/TU (catatan: filter masih di UI; `FD-28` `PROPOSED` mencatat Backend harus membatasi di sumber `/api/services`).
+  - `10.3` Tracking, catatan mode demo `localStorage`, Salin/Bagikan (pelacakan lintas perangkat menunggu Backend).
+  - `10.4` Layar lobi `/display`: tautan kembali permanen, status koneksi, sinkron antar-tab.
+  - `10.5` Tanggal booking mengikuti ketersediaan dosen (`Booking.jsx` perilaku P1-5 terverifikasi).
+  - `10.6` Sidebar sticky dan scrollable (desktop & tablet icon rail).
+  - `10.7` & `10.8` Dashboard Admin: urutan ponsel, panel Perlu tindakan berfilter, 4 angka Ringkasan hari ini, 5 grafik SVG/CSS + toggle tabel, keadaan kosong & reduced motion.
+  - `10.9` Toast non-blokir & Bell lintas tab Admin → Student.
+- **Gagal pada putaran UAT pertama → Diperbaiki di Tahap P2-FIX (menunggu uji ulang browser):**
+  - `10.10` Banner penting di dashboard Student & Lecturer → dipecah menjadi `10.10a` (surat `revision`), `10.10b` (appointment dibatalkan dosen), dan `10.10c` (booking baru sejak login terakhir di Lecturer). Perbaikan: `syncStorageWhenHidden` di `usePolling.js`, baseline login harian `startOfTodayIso()` di `notificationSessionService.js`, dan pembacaan `getDemoUser()` di `LecturerDashboard.jsx` + regresi TDD 3/3 lulus di jsdom.
+- **Tetap belum diuji browser:** `MyAppointments.jsx` (*diterima, belum diuji*), `10.10a`–`10.10c` pasca P2-FIX, dan UAT Bagian 1–9 penuh.
+
+| Aspek | Kondisi Aktual di Kode (`ba2f80f`) | Status Bukti |
 |---|---|---|
-| **Compliance rules (`npm run check:rules`)** | **PASSED** — 102 file sumber diperiksa (7 CSS, 59 UI); `Named px allowlist selectors: 31`; 0 hex, 0 unlisted px, 0 undefined token, 0 forbidden API, 0 lecturer accept/reject, 0 decorative class, 0 button overflow rule. | Terverifikasi kode |
-| **Unit test (`npm test`)** | **22/22 file lulus, 41/41 tes lulus** (Vitest + Testing Library + jsdom). | Terverifikasi uji unit (jsdom) |
-| **Build produksi (`npm run build`)** | **Lolos** (4,29 dtk) — CSS `86,51 kB` (gzip `13,24 kB`) vs baseline `60,49 kB` (gzip `11,56 kB`); JS `532,43 kB` (gzip `156,69 kB`) vs baseline `476,82 kB` (gzip `142,54 kB`). | Terverifikasi kode |
-| **Lint (`npm run lint` / `oxlint`)** | Tidak dapat dijalankan di sandbox agen karena kebijakan Windows Application Control memblokir `oxlint.win32-x64-msvc.node`. Harus dijalankan pemilik proyek di terminal lokal. | Belum diuji (sandbox terblokir OS) |
-| **UAT Browser Nyata (`docs/UAT_CHECKLIST.md`)** | Pemilik proyek baru menjalankan uji manual parsial sebelum P1 (yang melahirkan 6 temuan P1). Uji UAT penuh (Fase 3A termasuk `Booking.jsx` & `MyAppointments.jsx`, Gelombang C1, Tahap P1 baris `10.1`–`10.6`, Tahap P2 baris `10.7`–`10.10`, responsif 320–1440px, zoom 150%, keyboard, reduced motion) **belum selesai dijalankan di browser nyata**. | Belum diuji di browser |
-| **Integritas file terproteksi (`adc362f..HEAD`)** | `src/routes/AppRoutes.jsx`, `src/constants/status.js`, `src/components/auth/RequireRole.jsx`: **0 file berubah**. `src/services/*` & `src/mocks/*`: hanya penambahan read-only & seed 7 hari pada P2 dengan **0 baris terhapus** (`git diff --numstat` kolom terhapus = `0` pada 6 file). | Terverifikasi kode |
-| **Keputusan di `docs/FLOW_DECISIONS.md`** | `FD-01..FD-07` (`RESOLVED`), `FD-08`, `FD-10..FD-18` (`APPROVED`), `FD-09` (`OPEN`), `FD-19..FD-27` (`PROPOSED`, menunggu persetujuan pemilik proyek). | Tercatat |
+| **Compliance rules (`npm run check:rules`)** | **PASSED** — 102 file sumber diperiksa (7 CSS, 59 UI); `Named px allowlist selectors: 31`; 0 pelanggaran. | Terverifikasi kode |
+| **Unit test (`npm test`)** | **23/23 file lulus, 44/44 tes lulus** (Vitest + Testing Library + jsdom, termasuk 3 tes regresi `Uat1010Regression.test.jsx`). | Terverifikasi uji unit (jsdom) |
+| **Build produksi (`npm run build`)** | **Lolos** — ukuran CSS/JS terbaru dicatat pada laporan P2-FIX. | Terverifikasi kode |
+| **Lint (`npm run lint` / `oxlint`)** | `lint: dijalankan pemilik proyek` (binary `oxlint` terblokir kebijakan OS di sandbox agen). | Dijalankan pemilik proyek |
+| **UAT 10.1–10.9 (P1-1..P1-6 & P2 Admin/Toast/Bell)** | **LULUS** di browser nyata oleh pemilik proyek (`Booking.jsx` P1-5 terverifikasi; `MyAppointments.jsx` tetap *diterima, belum diuji*). | Terverifikasi browser (pemilik proyek) |
+| **UAT 10.10a, 10.10b, 10.10c (Banner Student/Lecturer)** | Diperbaiki pada Tahap P2-FIX dan lulus uji unit regresi (`Uat1010Regression.test.jsx`). | Terverifikasi uji unit (jsdom); belum diuji ulang browser |
+| **Integritas file terproteksi (`adc362f..HEAD`)** | `src/routes/AppRoutes.jsx`, `src/constants/status.js`, `src/components/auth/RequireRole.jsx`: **0 file berubah**. `src/services/*` & `src/mocks/*`: `git diff --numstat` kolom baris terhapus = **0** pada seluruh file. | Terverifikasi kode |
+| **Keputusan di `docs/FLOW_DECISIONS.md`** | `FD-01..FD-07` (`RESOLVED`), `FD-08`, `FD-10..FD-18`, `FD-21..FD-24`, `FD-25a`, `FD-26a`, `FD-27` (`APPROVED`), `FD-09` (`OPEN`), `FD-19`, `FD-20`, `FD-25b`, `FD-26b`, `FD-28` (`PROPOSED`). | Tercatat |
 
 ---
 
