@@ -1,4 +1,14 @@
 import { queueServices } from '../../mocks/queueData.js'
+import { buildAdminHistorySeed } from '../../mocks/adminDashboardSeed.js'
+import {
+  daysSinceIso,
+  formatDayMonthNumeric,
+  formatDurationMinutes,
+  formatShortDayLabel,
+  minutesBetweenIso,
+  minutesSinceIso,
+  shiftDateString,
+} from '../../utils/clock.js'
 import { nowIso, todayDateString } from '../../utils/clock.js'
 import {
   readDemoList,
@@ -1253,6 +1263,326 @@ const demoAdapter = {
     const merged = { ...defaultSettings, ...payload }
     writeDemoObject(KEYS.settings, merged)
     return { ok: true, data: merged }
+  },
+
+  markNotificationRead(id) {
+    const timestamp = nowIso()
+    const next = ensureList(KEYS.notifications, defaultNotifications).map((n) =>
+      n.id === id ? { ...n, read_at: n.read_at || timestamp } : n
+    )
+    writeDemoList(KEYS.notifications, next)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('smartcampus-notifications-updated'))
+    }
+    return { ok: true, data: next }
+  },
+
+  // SEQ-6 agregat dashboard Admin (read-only); PROPOSED GET /api/admin/dashboard
+  getAdminDashboardSummary(options = {}) {
+    const todayIso = todayDateString()
+    const useSeed = options.useSeed !== false
+
+    const storedQueues = readDemoList(KEYS.queues)
+    const storedCounters = readDemoList(KEYS.counters)
+    const storedAppointments = readDemoList(KEYS.appointments)
+    const storedLetters = readDemoList(KEYS.letters)
+
+    const queues = useSeed ? ensureList(KEYS.queues, defaultQueues) : storedQueues
+    const counters = useSeed ? ensureList(KEYS.counters, defaultCounters) : storedCounters
+    const appointments = useSeed ? ensureList(KEYS.appointments, defaultAppointments) : storedAppointments
+    const letters = useSeed ? ensureList(KEYS.letters, defaultLetters) : storedLetters
+
+    const hasAnyData =
+      queues.length > 0 || counters.length > 0 || appointments.length > 0 || letters.length > 0
+
+    if (!hasAnyData) {
+      return {
+        ok: true,
+        data: {
+          generated_at: nowIso(),
+          today_date: todayIso,
+          is_empty: true,
+          action_items: [],
+          today_summary: {
+            waiting_count: 0,
+            serving_count: 0,
+            completed_today_count: 0,
+            avg_wait_minutes: null,
+          },
+          charts: {
+            tickets_last_7_days: [],
+            today_status_distribution: [],
+            wait_and_service_by_service: [],
+            appointments_next_14_days: [],
+            letters_by_status: [],
+          },
+        },
+      }
+    }
+
+    const todayQueues = queues.filter((q) => (q.queue_date || todayIso) === todayIso)
+
+    // 1. Panel Perlu tindakan (6 kondisi nyata)
+    const actionItems = []
+
+    const waitingTickets = todayQueues
+      .filter((q) => q.status === 'waiting')
+      .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))
+    if (waitingTickets.length > 0) {
+      const oldest = waitingTickets[0]
+      const waitMins = minutesSinceIso(oldest.created_at)
+      actionItems.push({
+        id: 'act-oldest-waiting',
+        type: 'oldest_waiting_ticket',
+        severity: waitMins !== null && waitMins >= 20 ? 'urgent' : 'warning',
+        title: `Tiket menunggu tertua ${oldest.display_number}`,
+        detail: `${oldest.service_name || oldest.service_id} · menunggu ${formatDurationMinutes(waitMins)} (${waitingTickets.length} tiket menunggu)`,
+        count: waitingTickets.length,
+        link: '/admin/queues?status=waiting',
+        cta_label: 'Lihat antrean menunggu',
+      })
+    }
+
+    const activeCounters = counters.filter((c) => c.is_active)
+    if (counters.length > 0 && activeCounters.length === 0) {
+      actionItems.push({
+        id: 'act-counters-offline',
+        type: 'counter_attention',
+        severity: 'urgent',
+        title: 'Semua loket dalam status nonaktif',
+        detail: `${counters.length} loket terdaftar belum ada yang dibuka untuk melayani antrean.`,
+        count: counters.length,
+        link: '/admin/queues?section=counters',
+        cta_label: 'Kelola loket',
+      })
+    } else if (activeCounters.length > 0) {
+      const busyCounterIds = new Set(
+        todayQueues
+          .filter((q) => ['called', 'serving'].includes(q.status) && q.counter_id)
+          .map((q) => q.counter_id)
+      )
+      const idleCounters = activeCounters.filter((c) => !busyCounterIds.has(c.id))
+      if (idleCounters.length > 0) {
+        const codes = idleCounters.map((c) => c.code || c.name).join(', ')
+        actionItems.push({
+          id: 'act-counters-idle',
+          type: 'counter_attention',
+          severity: 'warning',
+          title: `${idleCounters.length} loket aktif tanpa tiket`,
+          detail: `Loket siap memanggil: ${codes}.`,
+          count: idleCounters.length,
+          link: '/admin/queues?section=counters',
+          cta_label: 'Buka panel loket',
+        })
+      }
+    }
+
+    const submittedLetters = letters.filter((l) => l.status === 'submitted')
+    if (submittedLetters.length > 0) {
+      actionItems.push({
+        id: 'act-letters-submitted',
+        type: 'submitted_letters',
+        severity: 'warning',
+        title: `${submittedLetters.length} pengajuan surat menunggu diproses`,
+        detail: `Surat berstatus diajukan belum ditinjau oleh Admin.`,
+        count: submittedLetters.length,
+        link: '/admin/letters?status=submitted',
+        cta_label: 'Proses surat',
+      })
+    }
+
+    const overduePickupLetters = letters.filter((l) => {
+      if (l.status !== 'ready_for_pickup') return false
+      const readyEntry = [...(l.status_history || [])]
+        .reverse()
+        .find((h) => h.status === 'ready_for_pickup')
+      const refIso = readyEntry?.at || l.created_at
+      const days = daysSinceIso(refIso)
+      return days !== null && days > 3
+    })
+    if (overduePickupLetters.length > 0) {
+      actionItems.push({
+        id: 'act-letters-overdue-pickup',
+        type: 'overdue_pickup_letters',
+        severity: 'warning',
+        title: `${overduePickupLetters.length} surat siap diambil lebih dari 3 hari`,
+        detail: `${overduePickupLetters.map((l) => l.id).slice(0, 3).join(', ')} belum diambil di Tata Usaha.`,
+        count: overduePickupLetters.length,
+        link: '/admin/letters?status=ready_for_pickup',
+        cta_label: 'Tinjau surat siap diambil',
+      })
+    }
+
+    const cancelledByLecturerToday = appointments.filter((a) => {
+      if (a.status !== 'cancelled_by_lecturer') return false
+      const cancelEntry = [...(a.status_history || [])]
+        .reverse()
+        .find((h) => h.status === 'cancelled_by_lecturer')
+      const cancelDate = cancelEntry?.at ? String(cancelEntry.at).slice(0, 10) : ''
+      return cancelDate === todayIso || a.date === todayIso
+    })
+    if (cancelledByLecturerToday.length > 0) {
+      actionItems.push({
+        id: 'act-appointments-cancelled-today',
+        type: 'lecturer_cancelled_today',
+        severity: 'urgent',
+        title: `${cancelledByLecturerToday.length} appointment dibatalkan dosen hari ini`,
+        detail: `Periksa apakah mahasiswa terkait memerlukan penjadwalan ulang.`,
+        count: cancelledByLecturerToday.length,
+        link: '/admin/appointments?status=cancelled_by_lecturer',
+        cta_label: 'Lihat appointment dibatalkan',
+      })
+    }
+
+    const skippedNotRequeued = queues.filter(
+      (q) => q.status === 'skipped' && Number(q.requeue_count || 0) === 0
+    )
+    if (skippedNotRequeued.length > 0) {
+      actionItems.push({
+        id: 'act-tickets-skipped',
+        type: 'skipped_not_requeued',
+        severity: 'warning',
+        title: `${skippedNotRequeued.length} tiket dilewati belum di-requeue`,
+        detail: `Tiket: ${skippedNotRequeued.map((q) => q.display_number).slice(0, 4).join(', ')}.`,
+        count: skippedNotRequeued.length,
+        link: '/admin/queues?status=skipped',
+        cta_label: 'Lihat tiket dilewati',
+      })
+    }
+
+    // 2. Ringkasan hari ini (4 angka bermakna)
+    const waitingCount = todayQueues.filter((q) => q.status === 'waiting').length
+    const servingCount = todayQueues.filter((q) => q.status === 'serving').length
+    const completedTodayCount = todayQueues.filter((q) => q.status === 'completed').length
+    const todayWaitSamples = todayQueues
+      .map((q) => minutesBetweenIso(q.created_at, q.called_at))
+      .filter((m) => m !== null)
+    const avgWaitMinutes =
+      todayWaitSamples.length > 0
+        ? Math.round(todayWaitSamples.reduce((acc, v) => acc + v, 0) / todayWaitSamples.length)
+        : null
+
+    // 3. Grafik (1) Tiket per hari 7 hari terakhir per layanan
+    const historySeed =
+      useSeed && options.includeHistorySeed !== false && queues.length > 0
+        ? buildAdminHistorySeed(todayIso)
+        : []
+    const allRecentTickets = [...historySeed, ...queues]
+
+    const last7Dates = []
+    for (let offset = -6; offset <= 0; offset += 1) {
+      last7Dates.push(shiftDateString(todayIso, offset))
+    }
+
+    const ticketsLast7Days = last7Dates.map((dateIso) => {
+      const dayItems = allRecentTickets.filter((q) => (q.queue_date || todayIso) === dateIso)
+      const pmb = dayItems.filter((q) => q.service_id === 'pmb').length
+      const tu = dayItems.filter((q) => q.service_id === 'tu').length
+      const other = dayItems.filter((q) => q.service_id !== 'pmb' && q.service_id !== 'tu').length
+      return {
+        date: dateIso,
+        label: formatShortDayLabel(dateIso),
+        pmb,
+        tu,
+        other,
+        total: pmb + tu + other,
+      }
+    })
+
+    // 4. Grafik (2) Sebaran status tiket hari ini
+    const queueStatusOrder = ['waiting', 'called', 'serving', 'completed', 'skipped', 'cancelled']
+    const todayStatusDistribution = queueStatusOrder.map((status) => ({
+      status,
+      count: todayQueues.filter((q) => q.status === status).length,
+    }))
+
+    // 5. Grafik (3) Rata-rata waktu tunggu & durasi layanan per layanan
+    const serviceBuckets = [
+      { service_id: 'pmb', service_name: 'Informasi PMB' },
+      { service_id: 'tu', service_name: 'Tata Usaha' },
+    ]
+    const waitAndServiceByService = serviceBuckets.map((svc) => {
+      const svcTickets = allRecentTickets.filter((q) => q.service_id === svc.service_id)
+      const waitSamples = svcTickets
+        .map((q) => minutesBetweenIso(q.created_at, q.called_at))
+        .filter((m) => m !== null)
+      const serviceSamples = svcTickets
+        .map((q) => minutesBetweenIso(q.started_at, q.finished_at))
+        .filter((m) => m !== null)
+      return {
+        service_id: svc.service_id,
+        service_name: svc.service_name,
+        avg_wait_minutes:
+          waitSamples.length > 0
+            ? Math.round(waitSamples.reduce((a, b) => a + b, 0) / waitSamples.length)
+            : 0,
+        avg_service_minutes:
+          serviceSamples.length > 0
+            ? Math.round(serviceSamples.reduce((a, b) => a + b, 0) / serviceSamples.length)
+            : 0,
+        sample_count: svcTickets.length,
+      }
+    })
+
+    // 6. Grafik (4) Appointment 14 hari ke depan per hari
+    const next14Dates = []
+    for (let offset = 0; offset < 14; offset += 1) {
+      next14Dates.push(shiftDateString(todayIso, offset))
+    }
+    const appointmentsNext14Days = next14Dates.map((dateIso) => {
+      const dayAppts = appointments.filter((a) => a.date === dateIso)
+      const confirmed = dayAppts.filter((a) => a.status === 'confirmed').length
+      const completed = dayAppts.filter((a) => a.status === 'completed').length
+      const cancelled = dayAppts.filter((a) =>
+        ['cancelled_by_student', 'cancelled_by_lecturer'].includes(a.status)
+      ).length
+      return {
+        date: dateIso,
+        label: formatDayMonthNumeric(dateIso),
+        confirmed,
+        completed,
+        cancelled,
+        total: dayAppts.length,
+      }
+    })
+
+    // 7. Grafik (5) Surat per status
+    const letterStatusOrder = [
+      'submitted',
+      'processing',
+      'revision',
+      'ready_for_pickup',
+      'completed',
+      'rejected',
+      'cancelled_by_student',
+    ]
+    const lettersByStatus = letterStatusOrder.map((status) => ({
+      status,
+      count: letters.filter((l) => l.status === status).length,
+    }))
+
+    return {
+      ok: true,
+      data: {
+        generated_at: nowIso(),
+        today_date: todayIso,
+        is_empty: false,
+        action_items: actionItems,
+        today_summary: {
+          waiting_count: waitingCount,
+          serving_count: servingCount,
+          completed_today_count: completedTodayCount,
+          avg_wait_minutes: avgWaitMinutes,
+        },
+        charts: {
+          tickets_last_7_days: ticketsLast7Days,
+          today_status_distribution: todayStatusDistribution,
+          wait_and_service_by_service: waitAndServiceByService,
+          appointments_next_14_days: appointmentsNext14Days,
+          letters_by_status: lettersByStatus,
+        },
+      },
+    }
   },
 }
 

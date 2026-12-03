@@ -1,0 +1,103 @@
+{
+  "generated_at": "2026-12-03T05:00:00.000Z",
+  "today_date": "2026-12-03",
+  "is_empty": false,
+  "action_items": [
+    {
+      "id": "act-oldest-waiting",
+      "type": "oldest_waiting_ticket",
+      "severity": "warning",
+      "title": "Tiket menunggu tertua P-012",
+      "detail": "Informasi PMB · menunggu 18 mnt (2 tiket menunggu)",
+      "count": 2,
+      "link": "/admin/queues?status=waiting",
+      "cta_label": "Lihat antrean menunggu"
+    },
+    {
+      "id": "act-counters-idle",
+      "type": "counter_attention",
+      "severity": "warning",
+      "title": "2 loket aktif tanpa tiket",
+      "detail": "Loket siap memanggil: L-02, L-03.",
+      "count": 2,
+      "link": "/admin/queues?section=counters",
+      "cta_label": "Buka panel loket"
+    },
+    {
+      "id": "act-letters-overdue-pickup",
+      "type": "overdue_pickup_letters",
+      "severity": "warning",
+      "title": "1 surat siap diambil lebih dari 3 hari",
+      "detail": "SRT-2026-001 belum diambil di Tata Usaha.",
+      "count": 1,
+      "link": "/admin/letters?status=ready_for_pickup",
+      "cta_label": "Tinjau surat siap diambil"
+    }
+  ],
+  "today_summary": {
+    "waiting_count": 2,
+    "serving_count": 1,
+    "completed_today_count": 4,
+    "avg_wait_minutes": 9
+  },
+  "charts": {
+    "tickets_last_7_days": [
+      { "date": "2026-11-27", "label": "Jum 27", "pmb": 8, "tu": 6, "other": 0, "total": 14 },
+      { "date": "2026-11-28", "label": "Sab 28", "pmb": 11, "tu": 9, "other": 0, "total": 20 },
+      { "date": "2026-11-29", "label": "Min 29", "pmb": 9, "tu": 7, "other": 0, "total": 16 },
+      { "date": "2026-11-30", "label": "Sen 30", "pmb": 13, "tu": 10, "other": 0, "total": 23 },
+      { "date": "2026-12-01", "label": "Sel 1", "pmb": 10, "tu": 8, "other": 0, "total": 18 },
+      { "date": "2026-12-02", "label": "Rab 2", "pmb": 12, "tu": 9, "other": 0, "total": 21 },
+      { "date": "2026-12-03", "label": "Kam 3", "pmb": 2, "tu": 1, "other": 0, "total": 3 }
+    ],
+    "today_status_distribution": [
+      { "status": "waiting", "count": 2 },
+      { "status": "called", "count": 0 },
+      { "status": "serving", "count": 1 },
+      { "status": "completed", "count": 4 },
+      { "status": "skipped", "count": 0 },
+      { "status": "cancelled", "count": 0 }
+    ],
+    "wait_and_service_by_service": [
+      {
+        "service_id": "pmb",
+        "service_name": "Informasi PMB",
+        "avg_wait_minutes": 10,
+        "avg_service_minutes": 8,
+        "sample_count": 65
+      },
+      {
+        "service_id": "tu",
+        "service_name": "Tata Usaha",
+        "avg_wait_minutes": 7,
+        "avg_service_minutes": 6,
+        "sample_count": 50
+      }
+    ],
+    "appointments_next_14_days": [
+      { "date": "2026-12-03", "label": "03/12", "confirmed": 1, "completed": 0, "cancelled": 0, "total": 1 },
+      { "date": "2026-12-04", "label": "04/12", "confirmed": 2, "completed": 0, "cancelled": 0, "total": 2 },
+      { "date": "2026-12-05", "label": "05/12", "confirmed": 0, "completed": 0, "cancelled": 0, "total": 0 },
+      { "date": "2026-12-06", "label": "06/12", "confirmed": 0, "completed": 0, "cancelled": 0, "total": 0 },
+      { "date": "2026-12-07", "label": "07/12", "confirmed": 1, "completed": 0, "cancelled": 0, "total": 1 },
+      { "date": "2026-12-08", "label": "08/12", "confirmed": 0, "completed": 0, "cancelled": 0, "total": 0 },
+      { "date": "2026-12-09", "label": "09/12", "confirmed": 1, "completed": 0, "cancelled": 0, "total": 1 },
+      { "date": "2026-12-10", "label": "10/12", "confirmed": 0, "completed": 0, "cancelled": 0, "total": 0 },
+      { "date": "2026-12-11", "label": "11/12", "confirmed": 0, "completed": 0, "cancelled": 0, "total": 0 },
+      { "date": "2026-12-12", "label": "12/12", "confirmed": 0, "completed": 0, "cancelled": 0, "total": 0 },
+      { "date": "2026-12-13", "label": "13/12", "confirmed": 0, "completed": 0, "cancelled": 0, "total": 0 },
+      { "date": "2026-12-14", "label": "14/12", "confirmed": 0, "completed": 0, "cancelled": 0, "total": 0 },
+      { "date": "2026-12-15", "label": "15/12", "confirmed": 0, "completed": 0, "cancelled": 0, "total": 0 },
+      { "date": "2026-12-16", "label": "16/12", "confirmed": 0, "completed": 0, "cancelled": 0, "total": 0 }
+    ],
+    "letters_by_status": [
+      { "status": "submitted", "count": 0 },
+      { "status": "processing", "count": 1 },
+      { "status": "revision", "count": 1 },
+      { "status": "ready_for_pickup", "count": 1 },
+      { "status": "completed", "count": 0 },
+      { "status": "rejected", "count": 0 },
+      { "status": "cancelled_by_student", "count": 0 }
+    ]
+  }
+}

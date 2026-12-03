@@ -671,3 +671,48 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/Notification' }
+
+  /admin/dashboard:
+    get:
+      summary: Ringkasan operasional dan grafik Admin [PROPOSED]
+      security: [{ sanctumCookie: [] }]
+      responses:
+        '200':
+          description: Agregat panel Perlu tindakan, ringkasan hari ini, dan 5 seri grafik (lihat docs/fixtures/admin_dashboard.json)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [generated_at, today_date, is_empty, action_items, today_summary, charts]
+                properties:
+                  generated_at: { type: string, format: date-time }
+                  today_date: { type: string, format: date }
+                  is_empty: { type: boolean }
+                  action_items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        type: { type: string }
+                        severity: { type: string, enum: [info, warning, urgent] }
+                        title: { type: string }
+                        detail: { type: string }
+                        count: { type: integer }
+                        link: { type: string }
+                        cta_label: { type: string }
+                  today_summary:
+                    type: object
+                    properties:
+                      waiting_count: { type: integer }
+                      serving_count: { type: integer }
+                      completed_today_count: { type: integer }
+                      avg_wait_minutes: { type: integer, nullable: true }
+                  charts:
+                    type: object
+                    properties:
+                      tickets_last_7_days: { type: array, items: { type: object } }
+                      today_status_distribution: { type: array, items: { type: object } }
+                      wait_and_service_by_service: { type: array, items: { type: object } }
+                      appointments_next_14_days: { type: array, items: { type: object } }
+                      letters_by_status: { type: array, items: { type: object } }

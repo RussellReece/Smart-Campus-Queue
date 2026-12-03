@@ -90,6 +90,7 @@ Kontrak API antara Frontend (`src/services/adapters/http.js`) dan Backend Larave
 | `GET` / `POST` / `PATCH` | `/api/admin/users` | `{ name, email, role, status }` | `200` / `201` manajemen pengguna & role |
 | `GET` | `/api/reports/queues.csv` | `?date=&service_id=&status=` | `200` `text/csv` export antrean |
 | `GET` | `/api/reports/appointments.csv` | `?from=&to=&status=` | `200` `text/csv` export appointment |
+| `GET` | `/api/admin/dashboard` | — | `200` agregat operasional Admin (`action_items`, `today_summary`, `charts`; **`PROPOSED`** — lihat `docs/fixtures/admin_dashboard.json`) |
 
 ### Notifikasi & Pengaturan
 | Method | Endpoint | Request / Query | Respons Sukses |

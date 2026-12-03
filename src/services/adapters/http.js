@@ -140,6 +140,10 @@ const httpAdapter = {
   // Settings
   getSettings: () => request({ method: 'get', url: '/admin/settings' }),
   saveSettings: (payload) => request({ method: 'put', url: '/admin/settings', data: payload }),
+
+  // Dashboard & Notification extensions (PROPOSED)
+  markNotificationRead: (id) => request({ method: 'post', url: `/notifications/${id}/read` }),
+  getAdminDashboardSummary: (params) => request({ method: 'get', url: '/admin/dashboard', params }),
 }
 
 export default httpAdapter
