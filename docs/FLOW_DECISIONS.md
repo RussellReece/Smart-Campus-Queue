@@ -1,6 +1,6 @@
 # FLOW_DECISIONS.md — Catatan Keputusan & Resolusi Audit
 
-Tanggal pembaruan: 2026-12-02
+Tanggal pembaruan: 2026-12-03
 
 ---
 
@@ -37,7 +37,7 @@ Tanggal pembaruan: 2026-12-02
 
 ## 3. Keputusan Style Guide v2.1 & Ruang Lingkup
 
-Penyetuju: **pemilik proyek** · Pembaruan: **2 Des 2026**.
+Penyetuju: **pemilik proyek** · Pembaruan: **3 Des 2026**.
 
 | ID | Keputusan | Dasar Pesan Pemilik Proyek | Status |
 |---|---|---|---|
@@ -57,3 +57,6 @@ Penyetuju: **pemilik proyek** · Pembaruan: **2 Des 2026**.
 | **FD-22** | Penambahan tombol **"Salin tautan pelacakan"** (Clipboard API dengan fallback `document.execCommand('copy')`) dan tombol **"Bagikan"** (tampil kondisional bila `navigator.share` tersedia) pada kartu tiket di `/queue` (`TakeQueue.jsx`). | Usulan Tahap P1-3b (kemudahan berbagi tautan lacak) | `PROPOSED` |
 | **FD-23** | Penambahan pesan penjelas mode demo pada halaman `/track` (`TrackQueue.jsx`) saat kode tiket tidak ditemukan dan `VITE_API_MODE !== 'api'`: *"Mode demo: data tersimpan di browser ini; kode dari perangkat atau browser lain tidak akan ditemukan sampai Backend tersedia."* | Usulan Tahap P1-3a (temuan UAT tracking lintas perangkat) | `PROPOSED` |
 | **FD-24** | Pemfilteran layanan antrean publik hanya untuk PMB dan Tata Usaha di lapisan UI (`src/constants/publicServices.js` pada `Home.jsx` dan `TakeQueue.jsx` tanpa mengubah `src/services`/`src/mocks`), serta penggantian input tanggal bebas di `Booking.jsx` menjadi pemilih tanggal berbasis slot tersedia 4 minggu dari `getAvailableSlots` (beserta pintasan tanggal terdekat). | Usulan Tahap P1-2 & P1-5 (temuan UAT layanan publik & ketersediaan booking) | `PROPOSED` |
+| **FD-25** | Penambahan kontrak baca-saja `GET /api/admin/dashboard` (beserta fixture `docs/fixtures/admin_dashboard.json`, fungsi `getAdminDashboardSummary` di `src/services/dashboardService.js` + kedua adapter, dan seed riwayat 6 hari `src/mocks/adminDashboardSeed.js` dengan 0 baris terhapus) untuk memasok panel Perlu tindakan, Ringkasan hari ini, dan 5 grafik SVG/CSS buatan sendiri tanpa pustaka grafik baru. | Usulan Tahap P2 (dashboard operasional Admin & kontrak agregat) | `PROPOSED` |
+| **FD-26** | Pengelolaan notifikasi penting non-blokir lintas peran: `AttentionBanner` persisten pada dashboard Student & Lecturer (`role="alert"` hanya untuk mendesak, `role="status"` untuk lainnya), `NotificationToast` polling 10 detik + `storage` event (durasi minimal 10 detik, jeda saat hover/fokus, 1 per kejadian, deduplikasi per sesi via `sessionStorage`), dan penandaan dibaca per item (`markNotificationRead` / `POST /api/notifications/{id}/read`) di popover Bell. | Usulan Tahap P2 (notifikasi penting & kontrol notifikasi) | `PROPOSED` |
+| **FD-27** | Dukungan parameter query `?status=` (dan `?section=counters` pada antrean) di halaman Admin (`QueueManagement.jsx`, `LetterManagement.jsx`, `AppointmentManagement.jsx`) agar setiap tautan dari panel "Perlu tindakan" membuka halaman terkait langsung dalam keadaan terfilter. | Usulan Tahap P2 (navigasi kontekstual panel Perlu tindakan) | `PROPOSED` |
