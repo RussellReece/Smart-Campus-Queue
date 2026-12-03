@@ -400,9 +400,9 @@ export default function DashboardLayout({ title, menus, userName, role }) {
         open={logoutConfirmOpen}
         onClose={() => setLogoutConfirmOpen(false)}
         onConfirm={handleConfirmLogout}
-        title="Keluar dari sesi portal?"
+        title="Keluar dari Sesi?"
         message="Anda akan keluar dari akun demo saat ini dan diarahkan kembali ke halaman masuk."
-        confirmLabel="Ya, keluar"
+        confirmLabel="Ya, Keluar"
         cancelLabel="Batal"
         danger
       />

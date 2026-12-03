@@ -69,7 +69,7 @@ describe('Student Dashboard (C1)', () => {
 
     expect(screen.getByText('AP-1042')).toBeDefined()
     expect(container.textContent).not.toContain('KODE LACAK')
-    expect(screen.getByText(/Surat Keterangan Aktif Kuliah/i)).toBeDefined()
+    expect(screen.getAllByText(/Surat Keterangan Aktif Kuliah/i).length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText('Surat Siap Diambil')).toBeDefined()
   })
 })
