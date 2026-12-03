@@ -2,7 +2,7 @@
 
 Dokumen ini merupakan **konteks utama menyeluruh** (tujuan proyek, kronologi dari awal hingga sekarang, arsitektur aktual, peta route, aturan bisnis, status bukti, dan pekerjaan tersisa) bagi **AI generatif lain maupun pengembang baru** yang melanjutkan repositori `smart-campus-frontend`.
 
-> **Pembaruan terakhir:** 2026-12-03 · **Commit acuan:** `ba2f80f` (Tahap P2-FIX selesai) · **Fase Proyek:** **FRONTEND** (Backend Laravel belum dimulai sebelum ada entri `FE-FREEZE` berstatus `APPROVED` di `docs/FLOW_DECISIONS.md`).
+> **Pembaruan terakhir:** 2026-12-03 · **Commit acuan:** `e360e8b` (Tahap P2-FIX-2 selesai) · **Fase Proyek:** **FRONTEND** (Backend Laravel belum dimulai sebelum ada entri `FE-FREEZE` berstatus `APPROVED` di `docs/FLOW_DECISIONS.md`).
 
 ---
 
@@ -60,20 +60,22 @@ Setiap agen AI wajib membaca dan mematuhi urutan prioritas berikut (detail lengk
   - `10.6` Sidebar sticky dan scrollable (desktop & tablet icon rail).
   - `10.7` & `10.8` Dashboard Admin: urutan ponsel, panel Perlu tindakan berfilter, 4 angka Ringkasan hari ini, 5 grafik SVG/CSS + toggle tabel, keadaan kosong & reduced motion.
   - `10.9` Toast non-blokir & Bell lintas tab Admin → Student.
-- **Gagal pada putaran UAT pertama → Diperbaiki di Tahap P2-FIX (menunggu uji ulang browser):**
-  - `10.10` Banner penting di dashboard Student & Lecturer → dipecah menjadi `10.10a` (surat `revision`), `10.10b` (appointment dibatalkan dosen), dan `10.10c` (booking baru sejak login terakhir di Lecturer). Perbaikan: `syncStorageWhenHidden` di `usePolling.js`, baseline login harian `startOfTodayIso()` di `notificationSessionService.js`, dan pembacaan `getDemoUser()` di `LecturerDashboard.jsx` + regresi TDD 3/3 lulus di jsdom.
-- **Tetap belum diuji browser:** `MyAppointments.jsx` (*diterima, belum diuji*), `10.10a`–`10.10c` pasca P2-FIX, dan UAT Bagian 1–9 penuh.
+  - `10.10b` Banner appointment dibatalkan dosen di Student Dashboard.
+  - `10.10c` Banner booking baru sejak login terakhir di Lecturer Dashboard.
+- **Gagal pada putaran UAT P2-FIX → Diperbaiki di Tahap P2-FIX-2 (menunggu uji ulang browser):**
+  - `10.10a` Banner / aksi "Kirim ulang" surat `revision`: sebelumnya Student harus reload dan klik "Kirim ulang" saat sudah di `/student/letters` tidak bereaksi. Diperbaiki di P2-FIX-2 lewat `usePolling` (`syncStorageWhenHidden`) pada `LetterRequests.jsx` & `MyAppointments.jsx`, deep link `/student/letters?aksi=kirim-ulang&surat=<ID>` + `state.actionTrigger`, fokus otomatis + `aria-live`, pesan jelas bila status bukan `revision`, serta peringatan sesi demo berubah lintas tab di `DashboardLayout.jsx` (`10.10a`, `10.10d`, `10.10e` lulus 5/5 uji unit jsdom).
+- **Tetap belum diuji browser:** `10.10a`, `10.10d`, `10.10e` pasca P2-FIX-2, `MyAppointments.jsx` (*diterima, belum diuji*), dan UAT Bagian 1–9 penuh.
 
-| Aspek | Kondisi Aktual di Kode (`ba2f80f`) | Status Bukti |
+| Aspek | Kondisi Aktual di Kode (`e360e8b`) | Status Bukti |
 |---|---|---|
 | **Compliance rules (`npm run check:rules`)** | **PASSED** — 102 file sumber diperiksa (7 CSS, 59 UI); `Named px allowlist selectors: 31`; 0 pelanggaran. | Terverifikasi kode |
-| **Unit test (`npm test`)** | **23/23 file lulus, 44/44 tes lulus** (Vitest + Testing Library + jsdom, termasuk 3 tes regresi `Uat1010Regression.test.jsx`). | Terverifikasi uji unit (jsdom) |
-| **Build produksi (`npm run build`)** | **Lolos** — ukuran CSS/JS terbaru dicatat pada laporan P2-FIX. | Terverifikasi kode |
+| **Unit test (`npm test`)** | **24/24 file lulus, 49/49 tes lulus** (Vitest + Testing Library + jsdom, termasuk 5 tes regresi `Uat1010aDeepLink.test.jsx`). | Terverifikasi uji unit (jsdom) |
+| **Build produksi (`npm run build`)** | **Lolos** — ukuran CSS/JS terbaru dicatat pada laporan P2-FIX-2. | Terverifikasi kode |
 | **Lint (`npm run lint` / `oxlint`)** | `lint: dijalankan pemilik proyek` (binary `oxlint` terblokir kebijakan OS di sandbox agen). | Dijalankan pemilik proyek |
-| **UAT 10.1–10.9 (P1-1..P1-6 & P2 Admin/Toast/Bell)** | **LULUS** di browser nyata oleh pemilik proyek (`Booking.jsx` P1-5 terverifikasi; `MyAppointments.jsx` tetap *diterima, belum diuji*). | Terverifikasi browser (pemilik proyek) |
-| **UAT 10.10a, 10.10b, 10.10c (Banner Student/Lecturer)** | Diperbaiki pada Tahap P2-FIX dan lulus uji unit regresi (`Uat1010Regression.test.jsx`). | Terverifikasi uji unit (jsdom); belum diuji ulang browser |
+| **UAT 10.1–10.9, 10.10b, 10.10c** | **LULUS** di browser nyata oleh pemilik proyek (`Booking.jsx` P1-5 terverifikasi; `MyAppointments.jsx` tetap *diterima, belum diuji*). | Terverifikasi browser (pemilik proyek) |
+| **UAT 10.10a, 10.10d, 10.10e (Deep link revisi & polling halaman Student)** | Diperbaiki pada Tahap P2-FIX-2 dan lulus uji unit regresi (`Uat1010aDeepLink.test.jsx`, 5/5). | Terverifikasi uji unit (jsdom); belum diuji ulang browser |
 | **Integritas file terproteksi (`adc362f..HEAD`)** | `src/routes/AppRoutes.jsx`, `src/constants/status.js`, `src/components/auth/RequireRole.jsx`: **0 file berubah**. `src/services/*` & `src/mocks/*`: `git diff --numstat` kolom baris terhapus = **0** pada seluruh file. | Terverifikasi kode |
-| **Keputusan di `docs/FLOW_DECISIONS.md`** | `FD-01..FD-07` (`RESOLVED`), `FD-08`, `FD-10..FD-18`, `FD-21..FD-24`, `FD-25a`, `FD-26a`, `FD-27` (`APPROVED`), `FD-09` (`OPEN`), `FD-19`, `FD-20`, `FD-25b`, `FD-26b`, `FD-28` (`PROPOSED`). | Tercatat |
+| **Keputusan di `docs/FLOW_DECISIONS.md`** | `FD-01..FD-07` (`RESOLVED`), `FD-08`, `FD-10..FD-18`, `FD-21..FD-24`, `FD-25a`, `FD-26a`, `FD-27`, `FD-28` (`APPROVED`), `FD-09` (`OPEN`), `FD-19`, `FD-20`, `FD-25b`, `FD-26b`, `FD-29`, `FD-30` (`PROPOSED`). | Tercatat |
 
 ---
 
