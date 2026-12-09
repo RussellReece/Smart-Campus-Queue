@@ -4,7 +4,7 @@ Dokumen ini merupakan **konteks utama menyeluruh** (tujuan proyek, kronologi dar
 
 > **Pembaruan terakhir:** 2026-12-03 · **Commit acuan:** `e360e8b` (Tahap P2-FIX-2 selesai) · **Fase Proyek:** **FRONTEND** (Backend Laravel belum dimulai sebelum ada entri `FE-FREEZE` berstatus `APPROVED` di `docs/FLOW_DECISIONS.md`).
 
----
+----
 
 ## 1. Tujuan Proyek & Ruang Lingkup
 
